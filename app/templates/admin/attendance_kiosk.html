@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MuscleVault Reception Kiosk · Live Attendance QR</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/musclevault_logo.png') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body {
+      background: #060608;
+      color: #F4F4F7;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+    .kiosk-header {
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(13, 13, 18, 0.85);
+      backdrop-filter: blur(12px);
+    }
+    .kiosk-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+    }
+    .kiosk-brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      box-shadow: 0 0 16px rgba(255, 85, 0, 0.35);
+    }
+    .kiosk-clock {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--orange-bright);
+      background: rgba(255, 85, 0, 0.1);
+      border: 1px solid rgba(255, 85, 0, 0.25);
+      padding: 6px 16px;
+      border-radius: 10px;
+    }
+    .kiosk-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(255, 85, 0, 0.08) 0%, transparent 65%);
+    }
+    /* Interactive QR Code Frame */
+    .qr-interactive-frame {
+      position: relative;
+      margin: 0 auto 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      border-radius: 26px;
+      background: rgba(18, 18, 24, 0.8);
+      border: 1.5px solid rgba(255, 85, 0, 0.4);
+      box-shadow: 0 0 35px rgba(255, 85, 0, 0.25), 0 15px 40px rgba(0, 0, 0, 0.8);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+    }
+    .qr-interactive-frame:hover {
+      transform: translateY(-4px) scale(1.02);
+      border-color: rgba(255, 85, 0, 0.85);
+      box-shadow: 0 0 50px rgba(255, 85, 0, 0.5), 0 20px 50px rgba(0, 0, 0, 0.9);
+    }
+    .qr-corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 10;
+    }
+    .qr-corner.top-left {
+      top: 4px;
+      left: 4px;
+      border-top: 3.5px solid var(--orange-bright);
+      border-left: 3.5px solid var(--orange-bright);
+      border-top-left-radius: 12px;
+    }
+    .qr-corner.top-right {
+      top: 4px;
+      right: 4px;
+      border-top: 3.5px solid var(--orange-bright);
+      border-right: 3.5px solid var(--orange-bright);
+      border-top-right-radius: 12px;
+    }
+    .qr-corner.bottom-left {
+      bottom: 4px;
+      left: 4px;
+      border-bottom: 3.5px solid var(--orange-bright);
+      border-left: 3.5px solid var(--orange-bright);
+      border-bottom-left-radius: 12px;
+    }
+    .qr-corner.bottom-right {
+      bottom: 4px;
+      right: 4px;
+      border-bottom: 3.5px solid var(--orange-bright);
+      border-right: 3.5px solid var(--orange-bright);
+      border-bottom-right-radius: 12px;
+    }
+    .qr-interactive-frame:hover .qr-corner {
+      border-color: #FFA040;
+      width: 26px;
+      height: 26px;
+      filter: drop-shadow(0 0 6px #FF5500);
+    }
+    .qr-card {
+      background: #FFFFFF;
+      padding: 16px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 312px;
+      height: 312px;
+      box-sizing: border-box;
+      border: 3px solid rgba(255, 85, 0, 0.8);
+      box-shadow: 0 0 20px rgba(255, 85, 0, 0.2);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .qr-interactive-frame:hover .qr-card {
+      border-color: var(--orange-bright);
+      box-shadow: 0 0 30px rgba(255, 85, 0, 0.4);
+    }
+    #kioskQrImg,
+    .qr-card canvas,
+    .qr-card img {
+      display: block !important;
+      margin: 0 auto !important;
+      border-radius: 8px;
+      width: 280px;
+      height: 280px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      background: #10B981;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 10px #10B981;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .kiosk-ticker {
+      padding: 14px 40px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="kiosk-header">
+    <a href="{{ url_for('admin.attendance_hub') }}" class="kiosk-brand">
+      <img src="{{ url_for('static', filename='img/musclevault_logo.png') }}" alt="MuscleVault">
+      <div>
+        <div style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:900;color:#FFFFFF;line-height:1.1">
+          MuscleVault
+        </div>
+        <div style="font-size:11px;font-weight:700;color:var(--orange-bright);letter-spacing:1.5px;text-transform:uppercase">
+          Reception Kiosk · Counter Scanner
+        </div>
+      </div>
+    </a>
+
+    <div class="d-flex align-items-center gap-3">
+      <div class="kiosk-clock" id="kioskClock">--:--:-- --</div>
+      <a href="{{ url_for('admin.attendance_hub') }}" class="btn-dark-custom" style="padding:8px 16px;font-size:13px" title="Exit Kiosk">
+        <i class="fa-solid fa-arrow-left me-1"></i> Admin Hub
+      </a>
+      <button class="btn-dark-custom" onclick="toggleFullscreen()" style="padding:8px 14px" title="Toggle Fullscreen">
+        <i class="fa-solid fa-expand"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Center Content -->
+  <div class="kiosk-center">
+    {% if active_session %}
+    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap justify-content-center">
+      <span class="pulse-dot"></span>
+      <span style="font-size:12px;font-weight:700;color:#10B981;letter-spacing:1px;text-transform:uppercase">
+        LIVE WORKOUT SESSION ACTIVE
+      </span>
+      <span style="color:var(--text-dim)">·</span>
+      <span class="badge" style="background:{{ current_period_meta.bg }};color:{{ current_period_meta.color }};border:1px solid {{ current_period_meta.border }};font-size:12px;padding:5px 12px">
+        <i class="{{ current_period_meta.icon }} me-1"></i> Current Slot: {{ current_period }} Session ({{ current_period_meta.time_range }})
+      </span>
+    </div>
+
+    <h1 style="font-family:'Outfit',sans-serif;font-size:32px;font-weight:900;color:#FFFFFF;margin-bottom:6px;letter-spacing:-0.5px">
+      {{ active_session.title }}
+    </h1>
+
+    <p style="color:var(--text-muted);font-size:15px;max-width:580px;margin-bottom:20px">
+      Open the <strong>MuscleVault</strong> app on your phone, tap <strong>Scan QR Check-In</strong>, and point your camera here. Scan once per session slot.
+    </p>
+
+    <!-- Interactive QR Code Box -->
+    <div class="qr-interactive-frame" title="Live Workout Session QR Code">
+      <span class="qr-corner top-left"></span>
+      <span class="qr-corner top-right"></span>
+      <span class="qr-corner bottom-left"></span>
+      <span class="qr-corner bottom-right"></span>
+
+      <div class="qr-card">
+        <img id="kioskQrImg"
+             src="{{ url_for('admin.session_qr_code', token=active_session.session_token) }}"
+             alt="Reception Kiosk Live QR Code"
+             width="280"
+             height="280">
+      </div>
+    </div>
+
+    <!-- Geofence & Instructions Badges -->
+    <div class="d-flex align-items-center gap-3 flex-wrap justify-content-center">
+      <div class="badge" style="background:rgba(255,85,0,0.14);border:1px solid rgba(255,85,0,0.4);color:var(--orange-bright);padding:9px 16px;font-size:13px;border-radius:12px;font-weight:700">
+        <i class="fa-solid fa-shield-halved me-2"></i> 50-Meter Perimeter Protected
+      </div>
+      <div class="badge" style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);color:var(--text-main);padding:9px 16px;font-size:13px;border-radius:12px">
+        <i class="fa-solid fa-arrows-rotate me-2" style="color:var(--orange)"></i> Valid for Morning, Afternoon & Evening Visits
+      </div>
+    </div>
+
+    {% else %}
+    <!-- No Active Session View (QR NOT Generated) -->
+    <div style="max-width:540px;background:var(--bg-card);border:1px solid var(--border-card);padding:40px;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,0.5)">
+      <div style="width:72px;height:72px;border-radius:50%;background:rgba(239,68,68,0.14);color:var(--risk-high);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:32px">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h2 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin-bottom:10px">
+        Kiosk Standby — Session Not Started
+      </h2>
+      <p style="color:var(--text-muted);font-size:15px;margin-bottom:24px;line-height:1.5">
+        The counter QR code is locked and cannot be generated until today's workout session is activated by the administrator.
+      </p>
+      <form action="{{ url_for('admin.start_attendance_session') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="latitude" value="{{ default_lat }}">
+        <input type="hidden" name="longitude" value="{{ default_lon }}">
+        <input type="hidden" name="max_distance_meters" value="50">
+        <input type="hidden" name="title" value="Daily Workout Session — {{ today.strftime('%b %d, %Y') }}">
+        <button type="submit" class="btn-primary-custom w-100" style="padding:14px 24px;font-size:16px">
+          <i class="fa-solid fa-play me-2"></i> Start Today's Session & Generate QR
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Bottom Ticker -->
+  <div class="kiosk-ticker">
+    <div class="d-flex align-items-center gap-3">
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px">
+        <i class="fa-solid fa-rss me-1" style="color:var(--orange)"></i> Today's Check-Ins:
+      </div>
+      <div id="liveTickerFeed" style="font-size:13px;color:var(--text-main);display:flex;gap:16px;flex-wrap:wrap">
+        {% for att in today_attendances[:6] %}
+        <span>
+          <strong style="color:#FFFFFF">{{ att.member.user.name if att.member and att.member.user else 'Athlete' }}</strong>
+          <span style="color:var(--orange-bright);font-size:12px">[{{ att.session_period }} · {{ att.check_in_time.strftime('%I:%M %p') }}]</span>
+        </span>
+        {% else %}
+        <span style="color:var(--text-dim)">Awaiting athlete check-ins for today...</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="font-size:13px;color:var(--text-muted)">
+      Location: <strong style="color:#FFFFFF">MuscleVault Reception Kiosk</strong> · 50m Geofence
+    </div>
+  </div>
+
+  <!-- QR Script & Auto-updater -->
+  <script src="{{ url_for('static', filename='js/qrcode.min.js') }}"></script>
+  <script>
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const strTime = `${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+      const el = document.getElementById('kioskClock');
+      if (el) el.textContent = strTime;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Fullscreen Toggle
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => console.log(err));
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    // Server Image Fallback to Client QRCode if needed
+    {% if active_session %}
+    document.addEventListener('DOMContentLoaded', () => {
+      const qrImg = document.getElementById('kioskQrImg');
+      if (qrImg) {
+        qrImg.onerror = function() {
+          const card = document.querySelector('.qr-card');
+          if (card && typeof QRCode !== 'undefined') {
+            card.innerHTML = '';
+            new QRCode(card, {
+              text: "{{ active_session.session_token }}",
+              width: 280,
+              height: 280,
+              colorDark: "#000000",
+              colorLight: "#ffffff",
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          }
+        };
+      }
+    });
+    {% endif %}
+
+    // Poll live feed every 5 seconds (also detects if session started or ended)
+    setInterval(async () => {
+      try {
+        const res = await fetch("{{ url_for('admin.api_attendance_live_feed') }}");
+        const data = await res.json();
+        if (data.success) {
+          // If session state changed (e.g. from inactive to active or vice versa), reload page
+          const hasActiveNow = !!data.active_session;
+          const hadActive = {{ 'true' if active_session else 'false' }};
+          if (hasActiveNow !== hadActive) {
+            window.location.reload();
+            return;
+          }
+
+          // Update recent ticker
+          const ticker = document.getElementById('liveTickerFeed');
+          if (ticker && data.records && data.records.length > 0) {
+            ticker.innerHTML = data.records.slice(0, 6).map(r => `
+              <span>
+                <strong style="color:#FFFFFF">${r.member_name}</strong>
+                <span style="color:var(--orange-bright);font-size:12px">[${r.session_period} · ${r.time}]</span>
+              </span>
+            `).join('');
+          }
+        }
+      } catch (e) {
+        // silent fail
+      }
+    }, 5000);
+  </script>
+</body>
+</html>

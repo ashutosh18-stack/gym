@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Create Account — MuscleVault{% endblock %}
+
+{% block content %}
+<div style="width:100%;max-width:480px;margin:0 auto;padding:10px">
+  <div class="text-center mb-4">
+    <div style="display:inline-flex;align-items:center;gap:14px;margin-bottom:8px">
+      <img src="{{ url_for('static', filename='img/musclevault_logo.png') }}"
+           alt="MuscleVault Logo"
+           style="width:54px;height:54px;border-radius:14px;border:1px solid rgba(255,85,0,0.5);box-shadow:0 0 25px rgba(255,85,0,0.35)">
+      <div style="text-align:left">
+        <div style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:900;color:#FFFFFF;letter-spacing:-0.02em">MuscleVault</div>
+        <div style="font-size:12px;color:var(--orange-bright);font-weight:600;letter-spacing:0.06em;text-transform:uppercase">Member Registration</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-card">
+    <h2>Join the Gym</h2>
+    <p class="subtitle">Create your MuscleVault member profile</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="mb-3">
+        <label class="auth-label">{{ form.name.label.text }}</label>
+        {{ form.name(class_="auth-input", placeholder="Your full name", autofocus=True) }}
+        {% for error in form.name.errors %}
+          <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="auth-label">{{ form.email.label.text }}</label>
+        {{ form.email(class_="auth-input", placeholder="you@example.com") }}
+        {% for error in form.email.errors %}
+          <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="auth-label">{{ form.phone.label.text }}</label>
+        {{ form.phone(class_="auth-input", placeholder="+91 98765 00000 (optional)") }}
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="auth-label">{{ form.password.label.text }}</label>
+          {{ form.password(class_="auth-input", placeholder="Min 6 chars") }}
+          {% for error in form.password.errors %}
+            <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-6">
+          <label class="auth-label">{{ form.confirm_password.label.text }}</label>
+          {{ form.confirm_password(class_="auth-input", placeholder="Repeat password") }}
+          {% for error in form.confirm_password.errors %}
+            <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="auth-submit-btn">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div class="text-center mt-4" style="border-top:1px solid var(--border-subtle);padding-top:18px">
+      <span style="color:var(--text-muted);font-size:13px">Already have an account?</span>
+      <a href="{{ url_for('auth.login') }}" style="color:var(--orange-bright);font-size:13px;font-weight:700;margin-left:6px">Sign in →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

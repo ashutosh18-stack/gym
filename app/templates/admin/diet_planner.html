@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+
+{% block title %}AI Diet & Nutrition Planner · MuscleVault{% endblock %}
+{% block page_title %}<i class="fa-solid fa-utensils" style="color:var(--orange)"></i> AI Nutrition & Diet Protocol{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <p style="color:var(--text-muted);font-size:13.5px;margin:0">
+      Prescribe scientifically calculated athletic meal schedules based on body weight, metabolic rate, and fitness goals.
+    </p>
+  </div>
+
+  {% if selected_member and diet_plan %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.member_diet_pdf', member_id=selected_member.id) }}" target="_blank"
+       class="btn-dark-custom" style="padding:7px 14px;font-size:12.5px">
+      <i class="fa-solid fa-eye" style="color:var(--orange-bright)"></i> Inspect PDF
+    </a>
+    <a href="{{ url_for('admin.member_diet_pdf', member_id=selected_member.id, download='1') }}"
+       class="btn-primary-custom" style="padding:7px 14px;font-size:12.5px">
+      <i class="fa-solid fa-download"></i> Download PDF
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Member Selector & Calculator Form -->
+  <div class="col-lg-4">
+    <!-- Member Selector Card -->
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-user-check"></i> Target Athlete</h4>
+      </div>
+      <form method="GET" action="{{ url_for('admin.diet_planner') }}">
+        <div class="admin-form-group mb-0">
+          <label class="admin-form-label">Select Athlete</label>
+          <select name="member_id" class="admin-form-control" onchange="this.form.submit()">
+            {% for m in members %}
+            <option value="{{ m.id }}" {% if selected_member and selected_member.id == m.id %}selected{% endif %}>
+              {{ m.user.name }} (MV-{{ '%04d'|format(m.id) }}) &bull; {{ m.plan.name if m.plan else 'No Plan' }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+    </div>
+
+    <!-- Diet Generation Form -->
+    {% if selected_member %}
+    <div class="admin-card">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-sliders"></i> Athlete Metrics</h4>
+      </div>
+
+      <form method="POST" action="{{ url_for('admin.diet_planner') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <input type="hidden" name="member_id" value="{{ selected_member.id }}"/>
+
+        <!-- Weight -->
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Current Weight (kg) *</label>
+          <input type="number" step="0.5" min="35" max="250" name="weight_kg" class="admin-form-control"
+                 value="{{ diet_plan.weight_kg if diet_plan else 74.0 }}" required>
+        </div>
+
+        <!-- Target Weight -->
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Target Weight (kg, optional)</label>
+          <input type="number" step="0.5" min="35" max="250" name="target_weight_kg" class="admin-form-control"
+                 value="{{ diet_plan.target_weight_kg if diet_plan and diet_plan.target_weight_kg else '' }}"
+                 placeholder="e.g. 70.0">
+        </div>
+
+        <!-- Height (Feet & Inches) & Age -->
+        <div class="row g-2 mb-3">
+          <div class="col-7">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Height (Feet & Inches) *</label>
+              <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center w-50">
+                  <input type="number" name="height_feet" id="height_feet" min="3" max="7" step="1"
+                         class="admin-form-control" style="border-top-right-radius:0;border-bottom-right-radius:0;text-align:center"
+                         value="{{ diet_plan_feet if diet_plan_feet else 5 }}" required oninput="calculateDietHeightCm()">
+                  <span style="background:var(--bg-deep);color:var(--text-muted);border:1px solid var(--border-subtle);border-left:0;padding:8px 10px;border-top-right-radius:8px;border-bottom-right-radius:8px;font-size:12px;font-weight:700">ft</span>
+                </div>
+                <div class="d-flex align-items-center w-50">
+                  <input type="number" name="height_inches" id="height_inches" min="0" max="11" step="1"
+                         class="admin-form-control" style="border-top-right-radius:0;border-bottom-right-radius:0;text-align:center"
+                         value="{{ diet_plan_inches if diet_plan_inches is not none else 8 }}" required oninput="calculateDietHeightCm()">
+                  <span style="background:var(--bg-deep);color:var(--text-muted);border:1px solid var(--border-subtle);border-left:0;padding:8px 10px;border-top-right-radius:8px;border-bottom-right-radius:8px;font-size:12px;font-weight:700">in</span>
+                </div>
+              </div>
+              <input type="hidden" name="height_cm" id="height_cm" value="{{ diet_plan.height_cm|int if diet_plan else 174 }}">
+              <div style="font-size:11px;color:var(--text-dim);margin-top:3px" id="heightCmHint">
+                ≈ {{ diet_plan.height_cm|round(1) if diet_plan else 172.7 }} cm
+              </div>
+            </div>
+          </div>
+          <div class="col-5">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Age *</label>
+              <input type="number" min="14" max="100" name="age" class="admin-form-control"
+                     value="{{ diet_plan.age if diet_plan else 26 }}" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Biological Gender</label>
+          <select name="gender" class="admin-form-control">
+            <option value="male" {% if not diet_plan or diet_plan.gender == 'male' %}selected{% endif %}>Male</option>
+            <option value="female" {% if diet_plan and diet_plan.gender == 'female' %}selected{% endif %}>Female</option>
+          </select>
+        </div>
+
+        <!-- Goal -->
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Athletic Goal</label>
+          <select name="goal" class="admin-form-control">
+            <option value="weight_loss" {% if not diet_plan or diet_plan.goal == 'weight_loss' %}selected{% endif %}>
+              Fat Loss & Caloric Deficit (-500 kcal)
+            </option>
+            <option value="muscle_gain" {% if diet_plan and diet_plan.goal == 'muscle_gain' %}selected{% endif %}>
+              Hypertrophy & Muscle Gain (+350 kcal)
+            </option>
+            <option value="maintenance" {% if diet_plan and diet_plan.goal == 'maintenance' %}selected{% endif %}>
+              Body Recomposition & Maintenance
+            </option>
+            <option value="endurance" {% if diet_plan and diet_plan.goal == 'endurance' %}selected{% endif %}>
+              Athletic Stamina & Performance
+            </option>
+          </select>
+        </div>
+
+        <!-- Dietary Preference -->
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Dietary Lifestyle</label>
+          <select name="diet_preference" class="admin-form-control">
+            <option value="veg" {% if not diet_plan or diet_plan.diet_preference == 'veg' %}selected{% endif %}>
+              Vegetarian (Paneer, Dals, Soya, Curd)
+            </option>
+            <option value="non_veg" {% if diet_plan and diet_plan.diet_preference == 'non_veg' %}selected{% endif %}>
+              Non-Vegetarian (Eggs, Chicken, Fish)
+            </option>
+            <option value="eggetarian" {% if diet_plan and diet_plan.diet_preference == 'eggetarian' %}selected{% endif %}>
+              Eggetarian (Eggs + Dairy + Veg)
+            </option>
+            <option value="vegan" {% if diet_plan and diet_plan.diet_preference == 'vegan' %}selected{% endif %}>
+              Vegan (100% Plant Fuel)
+            </option>
+            <option value="keto" {% if diet_plan and diet_plan.diet_preference == 'keto' %}selected{% endif %}>
+              Keto (Low-Carb High-Fat)
+            </option>
+          </select>
+        </div>
+
+        <!-- Activity Level -->
+        <div class="admin-form-group mb-4">
+          <label class="admin-form-label">Training Frequency</label>
+          <select name="activity_level" class="admin-form-control">
+            <option value="sedentary" {% if diet_plan and diet_plan.activity_level == 'sedentary' %}selected{% endif %}>Sedentary / Light Walk (1.2x)</option>
+            <option value="light" {% if diet_plan and diet_plan.activity_level == 'light' %}selected{% endif %}>Gym 1–3 Days (1.375x)</option>
+            <option value="moderate" {% if not diet_plan or diet_plan.activity_level == 'moderate' %}selected{% endif %}>Gym 3–5 Days (1.55x)</option>
+            <option value="very_active" {% if diet_plan and diet_plan.activity_level == 'very_active' %}selected{% endif %}>Intense Training 6–7 Days (1.725x)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary-custom w-100 py-2">
+          <i class="fa-solid fa-microchip"></i>
+          <span>Calculate & Prescribe Protocol</span>
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column: Nutrition Dashboard & Day Schedule -->
+  <div class="col-lg-8">
+    {% if selected_member and diet_plan %}
+    <!-- Macro Targets Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-md-3">
+        <div class="admin-card text-center p-3">
+          <div class="kpi-label">Calories</div>
+          <div style="font-size:28px;font-weight:900;color:var(--orange-bright);font-family:'Outfit',sans-serif">
+            {{ "{:,.0f}".format(diet_plan.target_calories) }}
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted)">kcal / day</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <div class="admin-card text-center p-3">
+          <div class="kpi-label">Protein</div>
+          <div style="font-size:28px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">
+            {{ "{:,.0f}".format(diet_plan.protein_g) }}g
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted)">{{ "{:.0f}".format((diet_plan.protein_g * 4 / diet_plan.target_calories) * 100) }}% target</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <div class="admin-card text-center p-3">
+          <div class="kpi-label">Carbs</div>
+          <div style="font-size:28px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">
+            {{ "{:,.0f}".format(diet_plan.carbs_g) }}g
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted)">{{ "{:.0f}".format((diet_plan.carbs_g * 4 / diet_plan.target_calories) * 100) }}% target</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <div class="admin-card text-center p-3">
+          <div class="kpi-label">Fats</div>
+          <div style="font-size:28px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">
+            {{ "{:,.0f}".format(diet_plan.fats_g) }}g
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted)">{{ "{:.0f}".format((diet_plan.fats_g * 9 / diet_plan.target_calories) * 100) }}% target</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vitals Ribbon -->
+    <div class="admin-card mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <span class="badge" style="background:var(--orange-gradient);color:#000;font-weight:800;font-size:12px;margin-right:8px">{{ selected_member.user.name }}</span>
+          <span style="font-size:13px;color:var(--text-muted)">
+            BMI: <strong class="text-white">{{ diet_plan.bmi }}</strong> &bull; BMR: <strong class="text-white">{{ "{:,.0f}".format(diet_plan.bmr) }} kcal</strong> &bull; TDEE: <strong class="text-white">{{ "{:,.0f}".format(diet_plan.tdee) }} kcal</strong>
+          </span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="fa-solid fa-bottle-water" style="color:var(--orange-bright)"></i>
+          <span style="font-size:13px;color:var(--text-muted)">Hydration Target: <strong class="text-white">{{ diet_plan.water_liters }} L / day</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day Meal Chart -->
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title">
+          <i class="fa-solid fa-list-check"></i> Active 8-Stage Daily Nutritional Protocol
+        </h4>
+        <span style="font-size:12px;color:var(--text-muted)">{{ meal_plan|length }} Prescribed Intervals</span>
+      </div>
+
+      <div class="d-flex flex-column gap-3">
+        {% for meal in meal_plan %}
+        <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:10px;padding:16px">
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge font-monospace" style="background:rgba(255,85,0,0.2);color:var(--orange-bright);font-size:12px;font-weight:700">
+                {{ meal.time }}
+              </span>
+              <span style="font-weight:700;color:#FFFFFF;font-size:15px">{{ meal.title }}</span>
+              <span class="badge" style="background:var(--bg-input);color:var(--text-muted);font-size:11px">
+                {{ meal.badge }}
+              </span>
+            </div>
+            <div style="font-size:13px;color:var(--orange-bright);font-weight:700">
+              {{ meal.cals }} kcal
+              <span style="font-size:11px;color:var(--text-muted);font-weight:normal;margin-left:6px">
+                P:{{ meal.p }}g &bull; C:{{ meal.c }}g &bull; F:{{ meal.f }}g
+              </span>
+            </div>
+          </div>
+
+          <ul style="margin-bottom:6px;padding-left:20px;font-size:13px;color:#E0E0EA">
+            {% for it in meal['items'] %}
+            <li>{{ it }}</li>
+            {% endfor %}
+          </ul>
+
+          {% if meal.notes %}
+          <div style="font-size:12px;color:var(--text-muted);font-style:italic">
+            <i class="fa-solid fa-circle-info me-1" style="color:var(--orange)"></i>{{ meal.notes }}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% else %}
+    <div class="admin-card text-center py-5">
+      <div class="icon" style="font-size:40px;color:var(--orange-bright);margin-bottom:12px">
+        <i class="fa-solid fa-utensils"></i>
+      </div>
+      <h4 style="color:#FFFFFF;font-weight:700">No Diet Protocol Assigned</h4>
+      <p style="color:var(--text-muted);max-width:440px;margin:0 auto 18px;font-size:13px">
+        Use the metrics calculator on the left to generate an AI nutritional protocol tailored to {{ selected_member.user.name if selected_member else 'this athlete' }}.
+      </p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function calculateDietHeightCm() {
+  const ft = parseFloat(document.getElementById('height_feet')?.value) || 0;
+  const inches = parseFloat(document.getElementById('height_inches')?.value) || 0;
+  const cm = Math.round(((ft * 30.48) + (inches * 2.54)) * 10) / 10;
+  const cmInput = document.getElementById('height_cm');
+  if (cmInput) cmInput.value = cm;
+  const hint = document.getElementById('heightCmHint');
+  if (hint) hint.textContent = `≈ ${cm} cm`;
+}
+document.addEventListener('DOMContentLoaded', calculateDietHeightCm);
+</script>
+{% endblock %}

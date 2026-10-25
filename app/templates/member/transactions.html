@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}My Invoices & Receipts · MuscleVault{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+      <i class="fa-solid fa-receipt me-2" style="color:var(--orange)"></i> Invoices & Payment Ledger
+    </h1>
+    <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">
+      Official MuscleVault tax invoices and subscription receipt history.
+    </p>
+  </div>
+
+  <div class="d-flex gap-3">
+    <div class="admin-card py-2 px-3 mb-0" style="min-width:160px">
+      <div class="kpi-label">Active Pass</div>
+      <div style="font-weight:800;color:var(--orange-bright);font-size:15px">
+        {{ member.plan.name if member.plan else 'Standard' }} (&#8377;{{ "{:,.0f}".format(member.plan.price) if member.plan else '0' }})
+      </div>
+    </div>
+    <div class="admin-card py-2 px-3 mb-0" style="min-width:160px">
+      <div class="kpi-label">Valid Until</div>
+      <div style="font-weight:800;color:#FFFFFF;font-size:15px">
+        {{ member.renewal_date.strftime('%d %b %Y') if member.renewal_date else 'N/A' }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment History Card (Full Width) -->
+<div class="admin-card p-0">
+  <div class="section-header px-4 py-3 mb-0" style="border-bottom:1px solid var(--border-subtle)">
+    <h5 class="mb-0 text-white" style="font-size:15px;font-weight:700">Official Payment History</h5>
+    <span class="badge" style="background:var(--bg-input);color:var(--orange-bright);font-weight:700">{{ payments|length }} Invoices</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Reference / Txn ID</th>
+          <th>Description</th>
+          <th>Mode</th>
+          <th>Due Date</th>
+          <th>Settled Date</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th class="text-end pe-4">Receipts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if payments %}
+          {% for p in payments %}
+          <tr>
+            <!-- Transaction ID -->
+            <td>
+              <span class="font-monospace fw-bold" style="color:var(--orange-bright);font-size:12.5px">
+                {{ p.transaction_id or 'TXN-' ~ '%06d'|format(p.id) }}
+              </span>
+            </td>
+
+            <!-- Description -->
+            <td>
+              <div style="font-weight:700;color:#FFFFFF">{{ p.plan_name }} Subscription</div>
+              <div style="font-size:12px;color:var(--text-muted)">{{ p.notes or 'Gym Membership Dues' }}</div>
+            </td>
+
+            <!-- Payment Mode -->
+            <td>
+              <span class="badge" style="background:var(--bg-input);color:var(--text-muted);border:1px solid var(--border-subtle)">
+                <i class="fa-regular fa-credit-card me-1"></i>{{ p.payment_method or 'UPI' }}
+              </span>
+            </td>
+
+            <!-- Due Date -->
+            <td style="font-size:12.5px;color:var(--text-muted)">
+              {{ p.due_date.strftime('%d %b %Y') if p.due_date else '—' }}
+            </td>
+
+            <!-- Paid Date -->
+            <td style="font-size:12.5px">
+              {% if p.paid_date %}
+                <span style="color:#FFFFFF">{{ p.paid_date.strftime('%d %b %Y') }}</span>
+              {% else %}
+                <span style="color:var(--risk-high);font-style:italic">Pending Payment</span>
+              {% endif %}
+            </td>
+
+            <!-- Amount in INR -->
+            <td>
+              <span class="fw-bold text-white">&#8377;{{ "{:,.0f}".format(p.amount) }}</span>
+            </td>
+
+            <!-- Status -->
+            <td>
+              <span class="badge-status {{ p.status }}">
+                {% if p.status == 'paid' %}<i class="fa-solid fa-circle" style="font-size:6px"></i> Paid
+                {% elif p.status == 'late' %}<i class="fa-solid fa-clock" style="font-size:8px"></i> Late
+                {% else %}<i class="fa-solid fa-xmark" style="font-size:8px"></i> Pending{% endif %}
+              </span>
+            </td>
+
+            <!-- Actions / PDF -->
+            <td class="text-end pe-4">
+              <div class="d-inline-flex align-items-center gap-2">
+                {% if p.status == 'missed' %}
+                <a href="{{ url_for('member.pay_bill', payment_id=p.id) }}" class="btn-primary-custom py-1 px-2" style="font-size:11px">
+                  Pay Now
+                </a>
+                {% endif %}
+
+                <a href="{{ url_for('member.view_receipt', payment_id=p.id) }}" target="_blank"
+                   class="btn-dark-custom py-1 px-2" style="font-size:11px" title="View PDF Tax Invoice">
+                  <i class="fa-solid fa-eye" style="color:var(--orange-bright)"></i>
+                </a>
+
+                <a href="{{ url_for('member.download_receipt', payment_id=p.id) }}" 
+                   class="btn-dark-custom py-1 px-2" style="font-size:11px" title="Download PDF File">
+                  <i class="fa-solid fa-download"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5">
+              <div class="empty-state">
+                <div class="icon"><i class="fa-solid fa-receipt"></i></div>
+                <div class="title">Zero Invoices on File</div>
+                <div class="subtitle">Your upcoming subscription renewals will appear here.</div>
+              </div>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

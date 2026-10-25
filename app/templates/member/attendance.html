@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+{% block title %}Attendance Log · MuscleVault{% endblock %}
+
+{% block content %}
+<!-- Header Bar -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+      <i class="fa-solid fa-calendar-check me-2" style="color:var(--orange)"></i> Attendance Velocity
+    </h1>
+    <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">
+      Cumulative Sessions: <strong style="color:var(--orange-bright)">{{ total_visits }}</strong> visits logged · Streak: <strong style="color:#10B981">{{ streak }} Days 🔥</strong>
+    </p>
+  </div>
+
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    {% if today_attendances %}
+      {% for att in today_attendances %}
+      <div class="badge" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;padding:8px 12px;font-size:12px;border-radius:10px">
+        <i class="fa-solid fa-circle-check text-success me-1"></i> {{ att.session_period }}: {{ att.check_in_time.strftime('%I:%M %p') }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if not active_session %}
+    <button type="button" class="checkin-btn" style="opacity:0.6;background:#1B1B24;color:var(--text-muted);box-shadow:none;cursor:not-allowed" onclick="alert('Attendance session is currently inactive. Please ask front desk to launch today\'s session.')">
+      <i class="fa-solid fa-lock" style="font-size:15px"></i>
+      <span>Session Inactive</span>
+    </button>
+    {% elif current_period_attendance %}
+    <div class="badge" style="background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);color:#10B981;padding:10px 16px;font-size:13px;border-radius:12px">
+      <i class="fa-solid fa-circle-check me-2"></i> {{ current_period }} Done ({{ current_period_attendance.check_in_time.strftime('%I:%M %p') }})
+    </div>
+    {% else %}
+    <button type="button" class="checkin-btn" onclick="openQrScannerModal()">
+      <i class="fa-solid fa-camera" style="font-size:16px"></i>
+      <span>Scan QR ({{ current_period }} Session)</span>
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Active Session Notice Banner -->
+{% if active_session %}
+<div class="admin-card mb-4" style="background:rgba(255,85,0,0.06);border:1px solid rgba(255,85,0,0.35);padding:16px 24px">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:42px;height:42px;border-radius:10px;background:rgba(255,85,0,0.18);color:var(--orange-bright);display:flex;align-items:center;justify-content:center;font-size:20px">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="badge" style="background:rgba(16,185,129,0.2);color:#10B981;font-size:11px">LIVE SESSION ACTIVE</span>
+          <span class="badge" style="background:{{ current_period_meta.bg }};color:{{ current_period_meta.color }};border:1px solid {{ current_period_meta.border }};font-size:11px">
+            <i class="{{ current_period_meta.icon }} me-1"></i> Current Slot: {{ current_period }} ({{ current_period_meta.time_range }})
+          </span>
+          <strong style="color:#FFFFFF;font-size:15px">{{ active_session.title }}</strong>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px">
+          Single daily QR code active at reception kiosk · 50-meter perimeter enforced · Scans allowed once per session period.
+        </div>
+      </div>
+    </div>
+    {% if not current_period_attendance %}
+    <button type="button" class="btn-primary-custom" onclick="openQrScannerModal()" style="padding:8px 18px;font-size:13px">
+      <i class="fa-solid fa-camera me-1"></i> Scan {{ current_period }} Check-In
+    </button>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Monthly Calendar Card -->
+  <div class="col-lg-5">
+    <div class="member-card">
+      <h3 style="font-size:16px;font-weight:800;color:#FFFFFF;margin-bottom:18px;text-align:center">
+        {{ month_label }}
+      </h3>
+      <!-- Day labels -->
+      <div class="attendance-calendar mb-2">
+        {% for day_name in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+        <div style="text-align:center;font-size:11px;font-weight:700;color:var(--text-muted);
+                    text-transform:uppercase;padding:4px">{{ day_name }}</div>
+        {% endfor %}
+      </div>
+      <div class="attendance-calendar">
+        {% for cell in calendar_days %}
+          {% if cell is none %}
+          <div class="cal-day empty"></div>
+          {% else %}
+          <div class="cal-day {% if cell.attended %}attended{% else %}missed{% endif %} {% if cell.is_today %}today{% endif %}"
+               title="{{ cell.date.strftime('%B %d') }}{% if cell.attended %} — Attended MuscleVault{% endif %}">
+            {{ cell.day }}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <!-- Legend -->
+      <div class="d-flex gap-4 justify-content-center mt-4" style="font-size:12px;color:var(--text-muted)">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:14px;height:14px;border-radius:4px;background:rgba(255,85,0,0.22);border:1px solid var(--orange)"></div>
+          Attended
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:14px;height:14px;border-radius:4px;background:var(--bg-card-subtle);border:1px solid var(--border-subtle)"></div>
+          Missed
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:14px;height:14px;border-radius:4px;outline:2px solid var(--orange);outline-offset:1px"></div>
+          Today
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Table Card -->
+  <div class="col-lg-7">
+    <div class="member-card p-0">
+      <div class="section-header px-4 py-3 mb-0" style="border-bottom:1px solid var(--border-subtle)">
+        <h3 style="font-size:15px;font-weight:700;color:#FFFFFF;margin:0">
+          <i class="fa-solid fa-list-ul me-2" style="color:var(--orange)"></i> Recent Check-in Logs
+        </h3>
+      </div>
+
+      {% if attendance_page.items %}
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Session Period</th>
+              <th>Time</th>
+              <th>Method & Proximity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in attendance_page.items %}
+            <tr>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim)">
+                #{{ loop.index + (attendance_page.page - 1) * 20 }}
+              </td>
+              <td>
+                <span style="font-weight:700;color:#FFFFFF;font-size:14px">
+                  {{ record.check_in_date.strftime('%b %d, %Y') }}
+                </span>
+                <div style="font-size:11px;color:var(--text-muted)">{{ record.check_in_date.strftime('%A') }}</div>
+              </td>
+              <td>
+                {% if record.session_period == 'Morning' %}
+                <span class="badge" style="background:rgba(245,158,11,0.15);color:#F59E0B;border:1px solid rgba(245,158,11,0.35);font-size:11px;padding:5px 9px">
+                  <i class="fa-solid fa-sun me-1"></i> Morning
+                </span>
+                {% elif record.session_period == 'Afternoon' %}
+                <span class="badge" style="background:rgba(59,130,246,0.15);color:#3B82F6;border:1px solid rgba(59,130,246,0.35);font-size:11px;padding:5px 9px">
+                  <i class="fa-solid fa-cloud-sun me-1"></i> Afternoon
+                </span>
+                {% else %}
+                <span class="badge" style="background:rgba(168,85,247,0.15);color:#A855F7;border:1px solid rgba(168,85,247,0.35);font-size:11px;padding:5px 9px">
+                  <i class="fa-solid fa-moon me-1"></i> Evening
+                </span>
+                {% endif %}
+              </td>
+              <td style="color:var(--orange-bright);font-weight:600;font-family:'JetBrains Mono',monospace">
+                {{ record.check_in_time.strftime('%I:%M %p') }}
+              </td>
+              <td>
+                {% if record.check_in_method == 'qr_scan' %}
+                <span class="badge" style="background:rgba(16,185,129,0.15);color:#10B981;border:1px solid rgba(16,185,129,0.3);font-size:11px">
+                  <i class="fa-solid fa-qrcode me-1"></i> QR Scan ({{ "%.1f"|format(record.distance_meters or 0) }}m)
+                </span>
+                {% elif record.check_in_method == 'manual_admin' %}
+                <span class="badge" style="background:rgba(255,136,0,0.15);color:var(--orange);border:1px solid rgba(255,136,0,0.3);font-size:11px">
+                  <i class="fa-solid fa-user-pen me-1"></i> Desk Override
+                </span>
+                {% else %}
+                <span class="badge" style="background:var(--bg-card-subtle);color:var(--text-muted);font-size:11px">
+                  <i class="fa-solid fa-check me-1"></i> App Check-In
+                </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if attendance_page.pages > 1 %}
+      <div class="d-flex justify-content-center p-3" style="border-top:1px solid var(--border-subtle)">
+        <div class="d-flex gap-1">
+          <a class="btn-dark-custom {% if not attendance_page.has_prev %}disabled opacity-50{% endif %}"
+             style="padding:6px 12px;font-size:12px"
+             href="{{ url_for('member.attendance', page=attendance_page.prev_num) if attendance_page.has_prev else '#' }}">
+            <i class="fa-solid fa-chevron-left"></i>
+          </a>
+          {% for p in attendance_page.iter_pages() %}
+            {% if p %}
+            <a class="{% if p == attendance_page.page %}btn-primary-custom{% else %}btn-dark-custom{% endif %}"
+               style="padding:6px 12px;font-size:12px;min-width:34px;text-align:center"
+               href="{{ url_for('member.attendance', page=p) }}">{{ p }}</a>
+            {% endif %}
+          {% endfor %}
+          <a class="btn-dark-custom {% if not attendance_page.has_next %}disabled opacity-50{% endif %}"
+             style="padding:6px 12px;font-size:12px"
+             href="{{ url_for('member.attendance', page=attendance_page.next_num) if attendance_page.has_next else '#' }}">
+            <i class="fa-solid fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      {% else %}
+      <div class="empty-state py-5">
+        <div class="icon"><i class="fa-solid fa-calendar-xmark"></i></div>
+        <div class="title">Zero Check-in History</div>
+        <div class="subtitle">Hit Scan QR Check-In above to log your first session!</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     CAMERA QR SCANNER MODAL (50M GEOFENCED)
+     ══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background:#0b0b0f;border:1px solid var(--orange);border-radius:20px;overflow:hidden;box-shadow:0 0 40px rgba(255,85,0,0.3)">
+      <div class="modal-header" style="border-bottom:1px solid var(--border-subtle);background:rgba(255,85,0,0.06);padding:16px 24px">
+        <div>
+          <h5 class="modal-title" id="cameraScannerModalLabel" style="font-family:'Outfit',sans-serif;font-weight:900;color:#FFFFFF;font-size:18px">
+            <i class="fa-solid fa-camera me-2" style="color:var(--orange)"></i> MuscleVault Camera Check-In
+          </h5>
+          <div style="font-size:12px;color:var(--text-muted)">Point camera at counter QR code · 50m radius enforced</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" onclick="closeQrScannerModal()" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4 text-center">
+        <!-- Geofence GPS Status Banner -->
+        <div id="gpsStatusBox" class="p-2 mb-3 rounded" style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);font-size:12px;display:flex;align-items:center;justify-content:center;gap:8px">
+          <i class="fa-solid fa-location-crosshairs fa-spin" style="color:var(--orange)"></i>
+          <span id="gpsStatusMessage">Acquiring device GPS coordinates for 50m perimeter...</span>
+        </div>
+
+        <!-- Camera Scanner Viewfinder -->
+        <div style="position:relative;width:100%;max-width:340px;margin:0 auto;border-radius:16px;overflow:hidden;background:#000000;border:2px solid var(--border-card)">
+          <div id="qrReader" style="width:100%;min-height:280px"></div>
+          <!-- Animated Laser Scanner Line -->
+          <div id="scannerLaser" style="display:none;position:absolute;top:0;left:0;right:0;height:3px;background:var(--orange);box-shadow:0 0 12px var(--orange);animation:laserMove 2s infinite ease-in-out"></div>
+        </div>
+
+        <!-- Camera Fallback Action Buttons -->
+        <div class="mt-3 d-flex flex-wrap gap-2 justify-content-center">
+          <input type="file" id="qrPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="handleQrPhotoUpload(this)">
+          <button type="button" class="btn btn-outline-warning btn-sm" style="border-radius:10px;font-size:12px" onclick="document.getElementById('qrPhotoInput').click()">
+            <i class="fa-solid fa-camera me-1"></i> Snap / Upload QR Photo
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm text-light" style="border-radius:10px;font-size:12px" onclick="startCameraScanner()">
+            <i class="fa-solid fa-arrows-rotate me-1"></i> Retry Live Camera
+          </button>
+        </div>
+
+        <!-- Feedback & Error Notifications -->
+        <div id="scannerAlert" class="mt-3 alert d-none text-start" role="alert" style="font-size:13px;border-radius:12px"></div>
+
+        <div style="font-size:12px;color:var(--text-dim);margin-top:14px">
+          <i class="fa-solid fa-shield-halved me-1"></i> Security: Both QR code token & 50-meter GPS proximity must pass.
+        </div>
+
+        <!-- Manual QR Token Input Toggle (for testing or camera fallback) -->
+        <div class="mt-3 pt-2" style="border-top:1px dashed var(--border-subtle)">
+          <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" style="color:var(--orange-bright);font-size:12px" onclick="document.getElementById('manualTokenRow').classList.toggle('d-none')">
+            <i class="fa-solid fa-keyboard me-1"></i> Having camera trouble? Enter session token manually
+          </button>
+          <div id="manualTokenRow" class="d-none mt-2">
+            <div class="input-group input-group-sm">
+              <input type="text" id="manualTokenInput" class="form-control admin-input" placeholder="Paste session token...">
+              <button class="btn btn-primary-custom" type="button" onclick="submitManualToken()">Verify</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="border-top:1px solid var(--border-subtle);justify-content:space-between">
+        <span style="font-size:12px;color:var(--text-dim)">MuscleVault AI Attendance</span>
+        <button type="button" class="btn-dark-custom" onclick="closeQrScannerModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     ANIMATED SUCCESS TOGGLE MODAL
+     ══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="attendanceSuccessModal" tabindex="-1" aria-labelledby="attendanceSuccessModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-center p-4" style="background:#0c0c11;border:2px solid var(--orange);border-radius:24px;box-shadow:0 0 50px rgba(255,85,0,0.45)">
+      <div style="width:80px;height:80px;border-radius:50%;background:rgba(255,85,0,0.15);border:2px solid var(--orange);color:var(--orange-bright);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:38px;box-shadow:0 0 25px rgba(255,85,0,0.4)">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+
+      <h3 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:900;color:#FFFFFF;margin-bottom:6px">
+        ATTENDANCE CONFIRMED!
+      </h3>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px">
+        Your check-in has been verified and recorded across MuscleVault.
+      </p>
+
+      <div class="p-3 mb-4 rounded-3 text-start" style="background:var(--bg-card);border:1px solid var(--border-card)">
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Workout Session:</span>
+          <strong id="successSessionTitle" style="color:#FFFFFF;font-size:13px">Morning Workout Session</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Check-in Time:</span>
+          <span id="successCheckInTime" style="color:var(--orange-bright);font-weight:700;font-family:'JetBrains Mono',monospace;font-size:13px">--:-- --</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Geofence Proximity:</span>
+          <span id="successDistance" style="color:#10B981;font-weight:700;font-size:13px">
+            <i class="fa-solid fa-shield-halved me-1"></i> Verified (<50m)
+          </span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span style="color:var(--text-muted);font-size:13px">Training Streak:</span>
+          <span id="successStreak" style="color:var(--orange-light);font-weight:800;font-size:13px">🔥 1 Day</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary-custom w-100" style="padding:12px;font-size:15px;font-weight:800" onclick="window.location.reload()">
+        <i class="fa-solid fa-thumbs-up me-2"></i> Done & View History
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes laserMove {
+  0% { top: 0%; opacity: 0.8; }
+  50% { top: 96%; opacity: 1; }
+  100% { top: 0%; opacity: 0.8; }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- HTML5 QR Code Scanner Library from CDN -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+let html5QrCode = null;
+let userLatitude = null;
+let userLongitude = null;
+let isProcessingCheckin = false;
+let scannerModalInstance = null;
+let successModalInstance = null;
+
+function acquireUserGps() {
+  const gpsBox = document.getElementById('gpsStatusBox');
+  const gpsMsg = document.getElementById('gpsStatusMessage');
+  
+  if (!navigator.geolocation) {
+    if (gpsMsg) gpsMsg.innerHTML = '<span style="color:var(--risk-medium)">GPS not supported. Local fallback active.</span>';
+    return;
+  }
+  
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      userLatitude = pos.coords.latitude;
+      userLongitude = pos.coords.longitude;
+      if (gpsBox) {
+        gpsBox.style.borderColor = 'rgba(16,185,129,0.5)';
+        gpsBox.style.background = 'rgba(16,185,129,0.08)';
+      }
+      if (gpsMsg) {
+        gpsMsg.innerHTML = `<span style="color:#10B981"><i class="fa-solid fa-check me-1"></i> GPS Locked: ${userLatitude.toFixed(4)}, ${userLongitude.toFixed(4)} (Perimeter check active)</span>`;
+      }
+    },
+    (err) => {
+      console.warn("GPS error:", err);
+      if (gpsMsg) {
+        gpsMsg.innerHTML = '<span style="color:var(--orange-light)"><i class="fa-solid fa-triangle-exclamation me-1"></i> Location permission needed for strict 50m check.</span>';
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+function openQrScannerModal() {
+  const modalEl = document.getElementById('cameraScannerModal');
+  scannerModalInstance = new bootstrap.Modal(modalEl);
+  scannerModalInstance.show();
+
+  acquireUserGps();
+
+  // Reset alert
+  const alertEl = document.getElementById('scannerAlert');
+  alertEl.className = 'mt-3 alert d-none text-start';
+  alertEl.innerText = '';
+  isProcessingCheckin = false;
+
+  // Start Camera
+  setTimeout(() => {
+    startCameraScanner();
+  }, 400);
+}
+
+async function startCameraScanner() {
+  const laser = document.getElementById('scannerLaser');
+  const alertEl = document.getElementById('scannerAlert');
+  if (laser) laser.style.display = 'block';
+
+  // Check if camera API is supported by the browser context
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (laser) laser.style.display = 'none';
+    showCameraBlockedNotice("Your browser restricts live camera video over plain HTTP network connections. You can tap 'Snap / Upload QR Photo' above to use your phone's native camera!");
+    return;
+  }
+
+  // Gracefully clean up any previous instance
+  try {
+    if (html5QrCode) {
+      if (html5QrCode.isScanning) {
+        await html5QrCode.stop();
+      }
+      html5QrCode.clear();
+    }
+  } catch (e) {
+    console.warn("Camera cleanup warning:", e);
+  }
+  html5QrCode = new Html5Qrcode("qrReader");
+
+  const config = { fps: 15, qrbox: { width: 230, height: 230 } };
+
+  // Prefer environment camera (phone rear camera), fallback to user/webcam
+  try {
+    await html5QrCode.start(
+      { facingMode: "environment" },
+      config,
+      onQrScanSuccess,
+      (errorMessage) => {}
+    );
+    if (alertEl) alertEl.classList.add('d-none');
+  } catch (err1) {
+    console.warn("Rear environment camera not available, attempting default webcam:", err1);
+    try {
+      await html5QrCode.start(
+        {}, // Default camera
+        config,
+        onQrScanSuccess,
+        (err2) => {}
+      );
+      if (alertEl) alertEl.classList.add('d-none');
+    } catch (err3) {
+      console.error("Camera completely denied or unavailable:", err3);
+      if (laser) laser.style.display = 'none';
+      let reason = err3.message || 'Permission denied';
+      showCameraBlockedNotice(`Camera access issue (${reason}). To allow: tap the tune / lock icon next to the URL in your browser address bar and enable Camera.`);
+    }
+  }
+}
+
+function showCameraBlockedNotice(helpMessage) {
+  const alertEl = document.getElementById('scannerAlert');
+  if (alertEl) {
+    alertEl.className = 'mt-3 alert alert-warning text-start d-block';
+    alertEl.innerHTML = `
+      <div class="fw-bold mb-1" style="color:#FFFFFF"><i class="fa-solid fa-camera-slash me-1" style="color:var(--orange)"></i> Live Camera Blocked / Denied</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">${helpMessage}</div>
+      <div class="p-2 rounded" style="background:rgba(255,255,255,0.05);font-size:11px;color:#FFFFFF">
+        <strong>Instant Workaround:</strong> Tap <strong style="color:var(--orange-bright)">"Snap / Upload QR Photo"</strong> above to take a photo of the QR code using your regular phone camera.
+      </div>
+    `;
+  }
+  const manualRow = document.getElementById('manualTokenRow');
+  if (manualRow) manualRow.classList.remove('d-none');
+}
+
+function handleQrPhotoUpload(input) {
+  if (!input.files || input.files.length === 0) return;
+  const file = input.files[0];
+  const alertEl = document.getElementById('scannerAlert');
+  if (alertEl) {
+    alertEl.className = 'mt-3 alert alert-info text-start d-block';
+    alertEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Decoding QR code from photo...';
+  }
+  
+  if (!html5QrCode) {
+    html5QrCode = new Html5Qrcode("qrReader");
+  }
+  html5QrCode.scanFile(file, true)
+    .then(decodedText => {
+      if (alertEl) alertEl.className = 'mt-3 alert d-none text-start';
+      onQrScanSuccess(decodedText);
+    })
+    .catch(err => {
+      console.warn("Scan file error:", err);
+      if (alertEl) {
+        alertEl.className = 'mt-3 alert alert-danger text-start d-block';
+        alertEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Could not find a clear QR code in this image. Please take a closer, well-lit photo of the screen QR code.';
+      }
+    });
+}
+
+function closeQrScannerModal() {
+  if (html5QrCode && html5QrCode.isScanning) {
+    html5QrCode.stop().then(() => {
+      html5QrCode.clear();
+    }).catch(err => console.error("Error stopping camera:", err));
+  }
+  const laser = document.getElementById('scannerLaser');
+  if (laser) laser.style.display = 'none';
+
+  if (scannerModalInstance) {
+    scannerModalInstance.hide();
+  }
+}
+
+function onQrScanSuccess(decodedText, decodedResult) {
+  if (isProcessingCheckin) return;
+  isProcessingCheckin = true;
+
+  // Beep feedback if audio context available
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch(e) {}
+
+  const alertEl = document.getElementById('scannerAlert');
+  alertEl.className = 'mt-3 alert alert-info text-start';
+  alertEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Verifying QR token & 50m geofence with MuscleVault...';
+
+  // Pause camera scanning
+  if (html5QrCode && html5QrCode.isScanning) {
+    html5QrCode.pause();
+  }
+
+  submitAttendancePayload(decodedText);
+}
+
+function submitManualToken() {
+  const token = document.getElementById('manualTokenInput').value.trim();
+  if (!token) {
+    alert("Please enter a session token.");
+    return;
+  }
+  isProcessingCheckin = true;
+  submitAttendancePayload(token);
+}
+
+function submitAttendancePayload(qrToken) {
+  const payload = {
+    token: qrToken,
+    latitude: userLatitude,
+    longitude: userLongitude
+  };
+
+  fetch("{{ url_for('member.verify_qr_checkin') }}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token() }}'
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(res => res.json().then(data => ({ status: res.status, body: data })))
+  .then(({ status, body }) => {
+    const alertEl = document.getElementById('scannerAlert');
+    if (status === 200 && body.success) {
+      // Close scanner modal
+      closeQrScannerModal();
+
+      // Populate Success Modal
+      document.getElementById('successSessionTitle').innerText = body.session_title || 'Workout Session';
+      document.getElementById('successCheckInTime').innerText = body.check_in_time || 'Just Now';
+      document.getElementById('successDistance').innerHTML = `<i class="fa-solid fa-shield-halved me-1"></i> Pass: ${body.distance_meters}m from counter (<50m)`;
+      document.getElementById('successStreak').innerText = `🔥 ${body.streak} Day Streak`;
+
+      // Show animated toggle success modal
+      const successModalEl = document.getElementById('attendanceSuccessModal');
+      successModalInstance = new bootstrap.Modal(successModalEl);
+      successModalInstance.show();
+    } else {
+      // Show descriptive error
+      isProcessingCheckin = false;
+      if (html5QrCode) {
+        try { html5QrCode.resume(); } catch(e) {}
+      }
+
+      alertEl.className = 'mt-3 alert alert-danger text-start';
+      if (body.error === 'geofence_exceeded') {
+        alertEl.innerHTML = `<strong><i class="fa-solid fa-ban me-1"></i> 50-Meter Radius Exceeded:</strong><br>${body.message}`;
+      } else {
+        alertEl.innerHTML = `<strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Verification Error:</strong><br>${body.message || 'Check-in failed.'}`;
+      }
+    }
+  })
+  .catch(err => {
+    isProcessingCheckin = false;
+    if (html5QrCode) {
+      try { html5QrCode.resume(); } catch(e) {}
+    }
+    const alertEl = document.getElementById('scannerAlert');
+    alertEl.className = 'mt-3 alert alert-danger text-start';
+    alertEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Network error connecting to MuscleVault. Please check internet connection.`;
+  });
+}
+</script>
+{% endblock %}

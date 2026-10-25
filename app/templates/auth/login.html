@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div style="width:100%;max-width:440px;margin:0 auto;padding:10px">
+  <!-- Logo & Title -->
+  <div class="text-center mb-4">
+    <div style="display:inline-flex;align-items:center;gap:14px;margin-bottom:8px">
+      <img src="{{ url_for('static', filename='img/musclevault_logo.png') }}"
+           alt="MuscleVault Logo"
+           style="width:58px;height:58px;border-radius:14px;border:1px solid rgba(255,85,0,0.5);box-shadow:0 0 25px rgba(255,85,0,0.35)">
+      <div style="text-align:left">
+        <div style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:900;color:#FFFFFF;letter-spacing:-0.02em">MuscleVault</div>
+        <div style="font-size:12px;color:var(--orange-bright);font-weight:600;letter-spacing:0.06em;text-transform:uppercase">Athletic Intelligence</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-card">
+    <h2>Welcome back</h2>
+    <p class="subtitle">Sign in to your member or admin portal</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="mb-3">
+        <label class="auth-label">{{ form.email.label.text }}</label>
+        <div style="position:relative">
+          {{ form.email(class_="auth-input", placeholder="name@musclevault.fit", autofocus=True) }}
+        </div>
+        {% for error in form.email.errors %}
+          <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="auth-label">{{ form.password.label.text }}</label>
+        <div style="position:relative">
+          {{ form.password(class_="auth-input", placeholder="Enter your password") }}
+        </div>
+        {% for error in form.password.errors %}
+          <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-4 d-flex align-items-center" style="gap:10px">
+        {{ form.remember_me(id="remember_me", style="accent-color:var(--orange);cursor:pointer") }}
+        <label for="remember_me" style="color:var(--text-muted);font-size:13px;cursor:pointer;margin:0">Remember my session</label>
+      </div>
+
+      <button type="submit" class="auth-submit-btn">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+      </button>
+    </form>
+
+    <div class="text-center mt-4" style="border-top:1px solid var(--border-subtle);padding-top:18px">
+      <span style="color:var(--text-muted);font-size:13px">Don't have an account?</span>
+      <a href="{{ url_for('auth.register') }}" style="color:var(--orange-bright);font-size:13px;font-weight:700;margin-left:6px">Join MuscleVault →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

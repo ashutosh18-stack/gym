@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard · MuscleVault{% endblock %}
+{% block page_title %}<i class="fa-solid fa-gauge-high" style="color:var(--orange)"></i> Admin Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards Row (Full Width Responsive Grid) -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
+      <div>
+        <div class="kpi-label">Total Members</div>
+        <div class="kpi-value">{{ total_members }}</div>
+      </div>
+      <div class="kpi-sub">Enrolled athletes</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fa-solid fa-user-check"></i></div>
+      <div>
+        <div class="kpi-label">Active</div>
+        <div class="kpi-value" style="color:var(--orange-bright)">{{ active_members }}</div>
+      </div>
+      <div class="kpi-sub">Regular check-ins</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(255,136,0,0.15);color:#FF8800"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div>
+        <div class="kpi-label">At Risk</div>
+        <div class="kpi-value" style="color:#FFA040">{{ at_risk_members }}</div>
+      </div>
+      <div class="kpi-sub">Retention targets</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(255,51,51,0.15);color:#FF4444"><i class="fa-solid fa-user-xmark"></i></div>
+      <div>
+        <div class="kpi-label">Churned</div>
+        <div class="kpi-value" style="color:#FF5555">{{ churned_members }}</div>
+      </div>
+      <div class="kpi-sub">Inactive accounts</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fa-solid fa-arrow-trend-down"></i></div>
+      <div>
+        <div class="kpi-label">Churn Rate</div>
+        <div class="kpi-value">{{ churn_rate }}%</div>
+      </div>
+      <div class="kpi-sub">Past 30 days</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fa-solid fa-vault"></i></div>
+      <div>
+        <div class="kpi-label">Revenue at Risk</div>
+        <div class="kpi-value">&#8377;{{ "{:,.0f}".format(revenue_at_risk) }}</div>
+      </div>
+      <div class="kpi-sub">High-risk dues</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <!-- Churn Trend -->
+  <div class="col-lg-8">
+    <div class="admin-card h-100">
+      <div class="chart-header">
+        <h3 class="chart-title"><i class="fa-solid fa-chart-line"></i> Monthly Churn Trajectory</h3>
+        <span style="font-size:12px;color:var(--text-muted)">Historical 6 months</span>
+      </div>
+      <div class="chart-container" style="height:270px;position:relative">
+        <canvas id="churnTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk Distribution -->
+  <div class="col-lg-4">
+    <div class="admin-card h-100">
+      <div class="chart-header">
+        <h3 class="chart-title"><i class="fa-solid fa-chart-pie"></i> Risk Distribution</h3>
+        <span style="font-size:11px;font-weight:700;color:var(--orange-bright);letter-spacing:0.05em">AI MODEL</span>
+      </div>
+      <div class="chart-container" style="height:210px;position:relative">
+        <canvas id="riskDoughnutChart"></canvas>
+      </div>
+      <div class="row text-center mt-3 pt-2" style="border-top:1px solid var(--border-subtle)">
+        <div class="col-4">
+          <div style="font-size:18px;font-weight:800;color:var(--risk-high)">{{ high_count }}</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">High</div>
+        </div>
+        <div class="col-4">
+          <div style="font-size:18px;font-weight:800;color:var(--risk-medium)">{{ medium_count }}</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Medium</div>
+        </div>
+        <div class="col-4">
+          <div style="font-size:18px;font-weight:800;color:var(--risk-low)">{{ low_count }}</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Low</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- At-Risk Members Table (Full Width) -->
+<div class="admin-card">
+  <div class="section-header">
+    <h3 class="section-title"><i class="fa-solid fa-triangle-exclamation"></i> Immediate Retention Priority</h3>
+    <a href="{{ url_for('admin.members_list') }}?risk=High" class="btn-primary-custom" style="font-size:12.5px;padding:7px 16px">
+      View All Members <i class="fa-solid fa-arrow-right"></i>
+    </a>
+  </div>
+
+  {% if recent_at_risk %}
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Athlete</th>
+          <th>Plan</th>
+          <th>Status</th>
+          <th>Risk Tier</th>
+          <th>Probability</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in recent_at_risk %}
+        {% set pred = member.latest_prediction %}
+        <tr class="{% if pred and pred.risk_level == 'High' %}row-high{% elif pred and pred.risk_level == 'Medium' %}row-medium{% else %}row-low{% endif %}">
+          <td>
+            <div style="font-weight:700;color:#FFFFFF">{{ member.user.name }}</div>
+            <div style="font-size:12px;color:var(--text-muted)">{{ member.user.email }}</div>
+          </td>
+          <td>
+            {% if member.plan %}
+              <span style="font-size:13px;color:var(--text-muted)">{{ member.plan.name }}</span>
+            {% else %}
+              <span style="color:var(--text-dim)">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge-status {{ member.status }}">
+              {% if member.status == 'active' %}<i class="fa-solid fa-circle" style="font-size:7px"></i> Active
+              {% elif member.status == 'at_risk' %}<i class="fa-solid fa-triangle-exclamation" style="font-size:9px"></i> At Risk
+              {% else %}<i class="fa-solid fa-xmark" style="font-size:9px"></i> Churned{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if pred %}
+            <span class="badge-risk {{ pred.risk_level|lower }}">
+              {{ pred.risk_level }}
+            </span>
+            {% else %}<span style="color:var(--text-dim)">—</span>{% endif %}
+          </td>
+          <td>
+            {% if pred %}
+            <div style="min-width:130px">
+              <div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-bottom:4px">{{ (pred.churn_probability * 100)|round(1) }}%</div>
+              <div class="risk-bar-container">
+                <div class="risk-bar-fill {{ pred.risk_level|lower }}"
+                     style="width:{{ (pred.churn_probability * 100)|round(0) }}%"></div>
+              </div>
+            </div>
+            {% else %}<span style="color:var(--text-dim)">—</span>{% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('admin.member_detail', member_id=member.id) }}"
+               class="btn-outline-custom" style="font-size:12px;padding:5px 12px">
+              <i class="fa-solid fa-eye"></i> Inspect
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon"><i class="fa-solid fa-circle-check"></i></div>
+    <div class="title">Zero At-Risk Members</div>
+    <div class="subtitle">All active members are demonstrating strong attendance velocity.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const trendData = {{ monthly_trend | tojson }};
+  initChurnTrendChart('churnTrendChart',
+    trendData.map(d => d.month),
+    trendData.map(d => d.churn_rate)
+  );
+  initRiskDoughnutChart('riskDoughnutChart', {{ high_count }}, {{ medium_count }}, {{ low_count }});
+</script>
+{% endblock %}

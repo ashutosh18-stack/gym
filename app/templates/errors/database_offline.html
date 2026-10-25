@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Database Offline · MuscleVault GymRetain AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --bg: #09090D;
+      --card-bg: #121218;
+      --card-border: #232330;
+      --text-main: #F4F4F8;
+      --text-muted: #8E8EA8;
+      --orange-start: #FF6E00;
+      --orange-end: #FF3D00;
+      --red-accent: #EF4444;
+      --green-accent: #10B981;
+      --blue-accent: #3B82F6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(239, 68, 68, 0.15), transparent),
+        radial-gradient(circle at 100% 100%, rgba(255, 110, 0, 0.08), transparent 40%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--orange-start), var(--orange-end));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000;
+      font-size: 20px;
+      box-shadow: 0 4px 20px rgba(255, 110, 0, 0.4);
+    }
+
+    .brand-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .brand-name span {
+      background: linear-gradient(135deg, var(--orange-start), var(--orange-end));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #FCA5A5;
+      margin-bottom: 16px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red-accent);
+      box-shadow: 0 0 10px var(--red-accent);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .offline-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(239, 68, 68, 0.08);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .offline-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--red-accent), var(--orange-start), var(--red-accent));
+    }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid #1C1C26;
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #6C6C82;
+    }
+
+    .meta-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: #E2E2EA;
+      font-family: monospace;
+      word-break: break-all;
+    }
+
+    .instructions-box {
+      text-align: left;
+      background: #171720;
+      border: 1px solid #282838;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .instructions-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #E2E2EA;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      color: #C0C0D4;
+      line-height: 1.45;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 110, 0, 0.15);
+      border: 1px solid rgba(255, 110, 0, 0.4);
+      color: var(--orange-start);
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-item strong {
+      color: #FFFFFF;
+    }
+
+    .action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .btn-reconnect {
+      flex: 1;
+      min-width: 200px;
+      background: linear-gradient(135deg, var(--orange-start), var(--orange-end));
+      color: #000000;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      padding: 14px 24px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 25px rgba(255, 110, 0, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .btn-reconnect:hover {
+      box-shadow: 0 8px 32px rgba(255, 110, 0, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .btn-reconnect:active {
+      transform: translateY(0);
+    }
+
+    .btn-reconnect.checking {
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .btn-secondary {
+      background: #1E1E2A;
+      color: #D6D6E6;
+      border: 1px solid #2E2E40;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 14px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #252535;
+      color: #FFFFFF;
+      border-color: #3E3E56;
+    }
+
+    .auto-check-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 14px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #262636;
+      transition: .3s;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #A0A0B8;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--orange-start);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(16px);
+      background-color: #000;
+    }
+
+    .live-status-toast {
+      margin-top: 16px;
+      font-size: 13px;
+      min-height: 20px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .live-status-toast.success {
+      color: var(--green-accent);
+      font-weight: 700;
+    }
+
+    .live-status-toast.error {
+      color: #F87171;
+    }
+
+    .details-toggle {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 18px;
+      transition: color 0.2s;
+    }
+
+    .details-toggle:hover {
+      color: #FFFFFF;
+    }
+
+    .details-content {
+      display: none;
+      text-align: left;
+      margin-top: 14px;
+      padding: 14px;
+      background: #0A0A0E;
+      border: 1px solid #1C1C28;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #F87171;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .details-content.show {
+      display: block;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: #555566;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="brand-header">
+      <div class="brand-logo">
+        <i class="fa-solid fa-dumbbell"></i>
+      </div>
+      <div class="brand-name">Muscle<span>Vault</span></div>
+    </div>
+
+    <div class="offline-card">
+      <div class="status-badge">
+        <span class="pulse-dot"></span>
+        <span>Database Server Offline</span>
+      </div>
+
+      <h1>MySQL Service is Not Running</h1>
+      <p class="subtitle">
+        The application is unable to connect to the MySQL database server. Database operations are currently paused until the service is started.
+      </p>
+
+      <div class="meta-bar">
+        <div class="meta-item">
+          <span class="meta-label">Host & Port</span>
+          <span class="meta-value">{{ db_info.host }}:{{ db_info.port }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Database Name</span>
+          <span class="meta-value">{{ db_info.database }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">DB User</span>
+          <span class="meta-value">{{ db_info.user }}</span>
+        </div>
+      </div>
+
+      <div class="instructions-box">
+        <div class="instructions-title">
+          <i class="fa-solid fa-circle-info" style="color: var(--orange-start);"></i>
+          How to restore connection
+        </div>
+        <div class="steps-list">
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <div>Open the <strong>XAMPP Control Panel</strong> on your computer.</div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <div>Click the <strong>Start</strong> button next to <strong>MySQL</strong>.</div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">3</span>
+            <div>Verify that the MySQL module turns green and displays port <strong>3306</strong>.</div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">4</span>
+            <div>Click <strong>Reconnect Database</strong> below or wait for auto-detection.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-group">
+        <div class="btn-row">
+          <button id="reconnectBtn" class="btn-reconnect" onclick="checkConnection(true)">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Reconnect Database</span>
+          </button>
+          <button class="btn-secondary" onclick="window.location.reload()">
+            <i class="fa-solid fa-arrow-rotate-right"></i>
+            <span>Refresh Page</span>
+          </button>
+        </div>
+
+        <div class="auto-check-bar">
+          <label class="switch">
+            <input type="checkbox" id="autoCheckToggle" checked onchange="toggleAutoCheck(this.checked)">
+            <span class="slider"></span>
+          </label>
+          <span>Auto-detect connection (checks every 4 seconds)</span>
+        </div>
+
+        <div id="liveStatusToast" class="live-status-toast"></div>
+      </div>
+
+      {% if error %}
+      <button class="details-toggle" onclick="toggleDetails()">
+        <i class="fa-solid fa-chevron-down" id="toggleIcon"></i>
+        <span>Technical Diagnostic Details</span>
+      </button>
+      <div id="detailsBox" class="details-content">{{ error }}</div>
+      {% endif %}
+    </div>
+
+    <div class="footer-note">
+      MuscleVault GymRetain AI · Intelligent Retention Management System
+    </div>
+  </div>
+
+  <script>
+    let pollInterval = null;
+    let isChecking = false;
+
+    async function checkConnection(manual = false) {
+      if (isChecking) return;
+      isChecking = true;
+
+      const btn = document.getElementById('reconnectBtn');
+      const toast = document.getElementById('liveStatusToast');
+      const btnIcon = btn.querySelector('i');
+      const btnSpan = btn.querySelector('span');
+
+      if (manual) {
+        btn.classList.add('checking');
+        btnIcon.className = 'fa-solid fa-spinner fa-spin';
+        btnSpan.textContent = 'Testing connection...';
+        toast.className = 'live-status-toast';
+        toast.textContent = 'Contacting MySQL server on port {{ db_info.port }}...';
+      }
+
+      try {
+        const response = await fetch('/api/db-status?t=' + Date.now(), {
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await response.json();
+
+        if (response.ok && data.connected) {
+          toast.className = 'live-status-toast success';
+          toast.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connection established! Redirecting...';
+          btnIcon.className = 'fa-solid fa-check';
+          btnSpan.textContent = 'Connected!';
+
+          if (pollInterval) clearInterval(pollInterval);
+          setTimeout(() => {
+            window.location.href = window.location.pathname.startsWith('/api') ? '/' : window.location.href;
+          }, 800);
+          return;
+        } else {
+          if (manual) {
+            toast.className = 'live-status-toast error';
+            toast.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Server is still offline. Please verify XAMPP MySQL is started.';
+          }
+        }
+      } catch (err) {
+        if (manual) {
+          toast.className = 'live-status-toast error';
+          toast.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Could not reach database. Check XAMPP.';
+        }
+      } finally {
+        isChecking = false;
+        if (manual) {
+          setTimeout(() => {
+            btn.classList.remove('checking');
+            btnIcon.className = 'fa-solid fa-rotate';
+            btnSpan.textContent = 'Reconnect Database';
+          }, 1000);
+        }
+      }
+    }
+
+    function toggleAutoCheck(enabled) {
+      if (enabled) {
+        startPolling();
+      } else {
+        if (pollInterval) clearInterval(pollInterval);
+      }
+    }
+
+    function startPolling() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(() => {
+        checkConnection(false);
+      }, 4000);
+    }
+
+    function toggleDetails() {
+      const box = document.getElementById('detailsBox');
+      const icon = document.getElementById('toggleIcon');
+      if (!box) return;
+      if (box.classList.contains('show')) {
+        box.classList.remove('show');
+        icon.className = 'fa-solid fa-chevron-down';
+      } else {
+        box.classList.add('show');
+        icon.className = 'fa-solid fa-chevron-up';
+      }
+    }
+
+    // Start auto-polling on load
+    startPolling();
+  </script>
+</body>
+</html>

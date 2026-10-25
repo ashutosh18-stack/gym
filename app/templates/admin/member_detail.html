@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+{% block title %}{{ member.user.name }} · Athlete Detail{% endblock %}
+{% block page_title %}<i class="fa-solid fa-id-badge" style="color:var(--orange)"></i> Athlete Profile{% endblock %}
+
+{% block content %}
+<!-- Header Bar -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('admin.members_list') }}" class="btn-dark-custom" style="padding:7px 14px;font-size:12.5px">
+      <i class="fa-solid fa-arrow-left"></i> Roster
+    </a>
+    <div style="width:1px;height:24px;background:var(--border-subtle)"></div>
+    <div class="avatar" style="width:46px;height:46px;font-size:18px;font-weight:800;border:1px solid rgba(255,85,0,0.5);color:var(--orange-bright);box-shadow:0 0 16px rgba(255,85,0,0.25)">
+      {{ member.user.name[0].upper() }}
+    </div>
+    <div>
+      <h2 style="margin:0;font-size:22px;color:#FFFFFF">{{ member.user.name }}</h2>
+      <div style="font-size:12.5px;color:var(--text-muted)">{{ member.user.email }} · <span style="font-family:'JetBrains Mono',monospace;color:var(--orange-light)">MV-{{ '%04d'|format(member.id) }}</span></div>
+    </div>
+    {% if prediction %}
+    <span class="badge-risk {{ prediction.risk_level|lower }}" style="font-size:12px;padding:6px 14px">
+      {{ prediction.risk_level }} Risk
+    </span>
+    {% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.edit_member', member_id=member.id) }}"
+       class="btn-dark-custom" style="font-size:13px;padding:8px 18px">
+      <i class="fa-solid fa-pen-to-square"></i> Edit
+    </a>
+    <button class="btn-primary-custom" style="font-size:13px;padding:8px 18px"
+            data-bs-toggle="modal" data-bs-target="#retentionModal">
+      <i class="fa-solid fa-paper-plane"></i> Retention Action
+    </button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column -->
+  <div class="col-lg-4">
+    <!-- Member Info Card -->
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-id-card"></i> Core Vitals</h4>
+      </div>
+      <div style="display:grid;gap:14px">
+        <div>
+          <div class="admin-form-label">Status</div>
+          <span class="badge-status {{ member.status }}">
+            {% if member.status == 'active' %}<i class="fa-solid fa-circle" style="font-size:7px"></i> Active
+            {% elif member.status == 'at_risk' %}<i class="fa-solid fa-triangle-exclamation" style="font-size:9px"></i> At Risk
+            {% else %}<i class="fa-solid fa-xmark" style="font-size:9px"></i> Churned{% endif %}
+          </span>
+        </div>
+        <div>
+          <div class="admin-form-label">Subscription Tier</div>
+          <span style="font-weight:700;color:#FFFFFF;font-size:15px">{{ member.plan.name if member.plan else 'No Active Plan' }}</span>
+          {% if member.plan %}<span style="color:var(--orange-bright);font-size:12.5px;font-weight:600"> — &#8377;{{ "{:,.0f}".format(member.plan.price) }} ({{ member.plan.duration_days }} days)</span>{% endif %}
+        </div>
+        <div>
+          <div class="admin-form-label">Enrollment Date</div>
+          <span style="color:#FFFFFF">{{ member.join_date.strftime('%B %d, %Y') }}</span>
+          <span style="color:var(--text-muted);font-size:12px"> ({{ member.tenure_months }} mos tenure)</span>
+        </div>
+        <div>
+          <div class="admin-form-label">Renewal Due</div>
+          <span style="color:#FFFFFF">{{ member.renewal_date.strftime('%B %d, %Y') if member.renewal_date else '—' }}</span>
+          {% if member.days_remaining is not none %}
+          <span style="color:{% if member.days_remaining <= 7 %}var(--risk-high){% elif member.days_remaining <= 14 %}var(--risk-medium){% else %}var(--risk-low){% endif %};font-size:12px;font-weight:700">
+            ({{ member.days_remaining }} days left)
+          </span>
+          {% endif %}
+        </div>
+        {% if member.phone %}
+        <div>
+          <div class="admin-form-label">Phone</div>
+          <span style="color:#FFFFFF;font-family:'JetBrains Mono',monospace">{{ member.phone }}</span>
+        </div>
+        {% endif %}
+        <div>
+          <div class="admin-form-label">Target Weekly Velocity</div>
+          <span style="color:#FFFFFF">{{ member.weekly_visit_goal }} visits / week</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subscription Renewal & Billing Desk Card -->
+    <div class="admin-card mb-4" style="border: 1px solid rgba(255,85,0,0.35)">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-receipt"></i> Billing & Renewal Desk</h4>
+        {% if member.is_expired %}
+          <span class="badge" style="background:rgba(255,51,51,0.2);color:#FF4444;font-size:10px;font-weight:700">EXPIRED</span>
+        {% else %}
+          <span class="badge" style="background:rgba(255,85,0,0.18);color:var(--orange-bright);font-size:10px;font-weight:700">ACTIVE</span>
+        {% endif %}
+      </div>
+
+      <!-- Pending Bill Alert if any -->
+      {% if member.pending_payment %}
+      <div class="p-3 mb-3 rounded" style="background:rgba(255,136,0,0.1);border:1px solid rgba(255,136,0,0.35)">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="fw-bold" style="font-size:12px;color:var(--orange-bright)">
+            <i class="fa-solid fa-bell me-1"></i> Pending Renewal Bill
+          </span>
+          <span class="fw-bold text-white fs-6">&#8377;{{ "{:,.0f}".format(member.pending_payment.amount) }}</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted)" class="mb-2">
+          {{ member.pending_payment.notes }} &bull; Ref: {{ member.pending_payment.transaction_id or 'Pending' }}
+        </div>
+        <form method="POST" action="{{ url_for('admin.settle_payment_manual', payment_id=member.pending_payment.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="input-group input-group-sm mb-1">
+            <select name="payment_method" class="admin-form-control form-select-sm" style="font-size:11.5px">
+              <option value="UPI">UPI (QR / GPay)</option>
+              <option value="Card">Card (POS)</option>
+            </select>
+            <button type="submit" class="btn-primary-custom" style="padding:6px 12px;font-size:11.5px">
+              <i class="fa-solid fa-check"></i> Settle
+            </button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+
+      <!-- Action Tabs / Forms -->
+      <ul class="nav nav-pills nav-fill mb-3" id="billingDeskTab" role="tablist" style="font-size:12px;background:var(--bg-input);border-radius:8px;padding:3px">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active py-1" id="req-tab" data-bs-toggle="pill" data-bs-target="#tab-request" type="button" role="tab" style="font-weight:700">
+            <i class="fa-solid fa-paper-plane me-1"></i> Send Bill
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link py-1" id="man-tab" data-bs-toggle="pill" data-bs-target="#tab-manual" type="button" role="tab" style="font-weight:700">
+            <i class="fa-solid fa-cash-register me-1"></i> Direct Pay
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="billingDeskContent">
+        <!-- Tab 1: Request Renewal from Member -->
+        <div class="tab-pane fade show active" id="tab-request" role="tabpanel">
+          <form method="POST" action="{{ url_for('admin.request_renewal', member_id=member.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div class="mb-2">
+              <label class="admin-form-label" style="margin-bottom:4px">Subscription Period</label>
+              <select name="months" class="admin-form-control" style="font-size:12px;padding:8px 12px">
+                <option value="1">1 Month — &#8377;1,500</option>
+                <option value="3" selected>3 Months — &#8377;3,500</option>
+                <option value="6">6 Months — &#8377;8,500</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary-custom w-100 mt-2" style="font-size:12.5px;padding:8px">
+              <i class="fa-solid fa-paper-plane"></i> Dispatch Invoice to Portal
+            </button>
+          </form>
+        </div>
+
+        <!-- Tab 2: Record Manual Reception Payment -->
+        <div class="tab-pane fade" id="tab-manual" role="tabpanel">
+          <form method="POST" action="{{ url_for('admin.manual_payment', member_id=member.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="admin-form-label" style="margin-bottom:4px">Duration</label>
+                <select name="months" class="admin-form-control" style="font-size:12px;padding:8px">
+                  <option value="1">1 Mo (&#8377;1.5k)</option>
+                  <option value="3" selected>3 Mo (&#8377;3.5k)</option>
+                  <option value="6">6 Mo (&#8377;8.5k)</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="admin-form-label" style="margin-bottom:4px">Mode</label>
+                <select name="payment_method" class="admin-form-control" style="font-size:12px;padding:8px">
+                  <option value="UPI">UPI</option>
+                  <option value="Card">Card</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-2">
+              <input type="text" name="notes" class="admin-form-control" placeholder="Counter receipt note (optional)" style="font-size:12px;padding:8px">
+            </div>
+            <button type="submit" class="btn-primary-custom w-100 mt-2" style="font-size:12.5px;padding:8px">
+              <i class="fa-solid fa-check"></i> Record & Reactivate
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Churn Prediction Card -->
+    {% if prediction %}
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-microchip"></i> AI Churn Forecast</h4>
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-dim)">{{ prediction.model_version }}</span>
+      </div>
+
+      <div class="text-center mb-3">
+        <div style="font-family:'Outfit',sans-serif;font-size:46px;font-weight:900;
+                    color:{% if prediction.risk_level == 'High' %}var(--risk-high){% elif prediction.risk_level == 'Medium' %}var(--risk-medium){% else %}var(--risk-low){% endif %};line-height:1">
+          {{ (prediction.churn_probability * 100)|round(1) }}%
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-top:4px">Churn Probability</div>
+      </div>
+
+      <div class="risk-bar-container mb-3">
+        <div class="risk-bar-fill {{ prediction.risk_level|lower }}"
+             style="width:{{ (prediction.churn_probability * 100)|round(0) }}%"></div>
+      </div>
+
+      <div class="text-center mb-3">
+        <span class="badge-risk {{ prediction.risk_level|lower }}" style="font-size:12.5px;padding:6px 18px">
+          {{ prediction.risk_level }} Risk
+        </span>
+      </div>
+
+      <!-- Reasons -->
+      {% if prediction.top_reason %}
+      <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:10px;padding:14px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--orange-bright);margin-bottom:8px;display:flex;align-items:center;gap:6px">
+          <i class="fa-solid fa-triangle-exclamation"></i> Model Drivers
+        </div>
+        {% for reason in prediction.top_reason.split(' | ') %}
+        <div style="font-size:12.5px;color:#FFFFFF;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;gap:8px">
+          <span style="color:var(--orange-bright)">▸</span> {{ reason }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div style="font-size:11px;color:var(--text-dim);margin-top:10px;text-align:right">
+        Recalculated: {{ prediction.predicted_on.strftime('%b %d, %Y %H:%M') }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- AI Nutrition & Diet Plan Card -->
+    <div class="admin-card mb-4" style="border:1px solid rgba(255,85,0,0.35)">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-utensils"></i> Diet & Nutrition</h4>
+        {% if member.latest_diet_plan %}
+        <span class="badge" style="background:rgba(255,85,0,0.18);color:var(--orange-bright);font-size:10px;font-weight:700">
+          {{ member.latest_diet_plan.goal.replace('_',' ').title() }}
+        </span>
+        {% else %}
+        <span class="badge" style="background:var(--bg-input);color:var(--text-muted);font-size:10px">No Plan</span>
+        {% endif %}
+      </div>
+
+      {% if member.latest_diet_plan %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span style="font-size:12px;color:var(--text-muted)">Calorie Target</span>
+          <span style="font-weight:800;color:var(--orange-bright);font-size:16px">{{ "{:,.0f}".format(member.latest_diet_plan.target_calories) }} kcal</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)" class="mb-2">
+          Protein: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.protein_g) }}g</strong> &bull;
+          Carbs: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.carbs_g) }}g</strong> &bull;
+          Fats: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.fats_g) }}g</strong>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)" class="mb-3">
+          Weight: <strong class="text-white">{{ member.latest_diet_plan.weight_kg }} kg</strong> &bull;
+          Water: <strong class="text-white">{{ member.latest_diet_plan.water_liters }}L / day</strong>
+        </div>
+
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('admin.member_diet_pdf', member_id=member.id) }}" target="_blank"
+             class="btn-outline-custom flex-grow-1" style="font-size:12px;padding:6px 12px">
+            <i class="fa-solid fa-eye"></i> View PDF
+          </a>
+          <a href="{{ url_for('admin.diet_planner', member_id=member.id) }}"
+             class="btn-primary-custom flex-grow-1" style="font-size:12px;padding:6px 12px">
+            <i class="fa-solid fa-pen"></i> Adjust
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">
+        No active diet chart prescribed yet. Generate a customized day meal chart based on body weight.
+      </p>
+      <a href="{{ url_for('admin.diet_planner', member_id=member.id) }}" class="btn-primary-custom w-100" style="font-size:12.5px;padding:8px">
+        <i class="fa-solid fa-utensils"></i> Prescribe AI Diet Plan
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-lg-8">
+    <!-- Attendance Velocity Chart -->
+    <div class="admin-card mb-4">
+      <div class="chart-header">
+        <h4 class="section-title"><i class="fa-solid fa-chart-simple"></i> Attendance Velocity (Past 12 Weeks)</h4>
+        <span style="font-size:12px;color:var(--text-muted)">Visits per week</span>
+      </div>
+      <div class="chart-container" style="height:230px;position:relative">
+        <canvas id="attendanceChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Payments Table -->
+    {% if payments %}
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-file-invoice"></i> Payment Ledger</h4>
+      </div>
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Amount</th>
+              <th>Reference</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Invoices</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+            <tr>
+              <td style="font-weight:700;color:#FFFFFF">&#8377;{{ "{:,.0f}".format(payment.amount) }}</td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted)">
+                {{ payment.transaction_id or 'TXN-' ~ '%06d'|format(payment.id) }}
+              </td>
+              <td style="font-size:12.5px;color:var(--text-muted)">{{ payment.due_date.strftime('%b %d, %Y') }}</td>
+              <td>
+                <span class="badge-status {{ payment.status }}">{{ payment.status|title }}</span>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if payment.status == 'missed' %}
+                  <form method="POST" action="{{ url_for('admin.settle_payment_manual', payment_id=payment.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="payment_method" value="UPI"/>
+                    <button type="submit" class="btn-primary-custom py-1 px-2" style="font-size:11px" title="Mark Paid & Reactivate">
+                      Settle
+                    </button>
+                  </form>
+                  {% endif %}
+                  <a href="{{ url_for('admin.view_receipt', payment_id=payment.id) }}" target="_blank"
+                     class="btn-dark-custom py-1 px-2" style="font-size:11px" title="View PDF">
+                    <i class="fa-solid fa-eye" style="color:var(--orange-bright)"></i>
+                  </a>
+                  <a href="{{ url_for('admin.download_receipt', payment_id=payment.id) }}" 
+                     class="btn-dark-custom py-1 px-2" style="font-size:11px" title="Download PDF">
+                    <i class="fa-solid fa-download"></i>
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Past Retention Actions -->
+    {% if past_actions %}
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Retention Engagement Log</h4>
+      </div>
+      {% for action in past_actions %}
+      <div style="padding:14px;background:var(--bg-card-subtle);border-radius:10px;margin-bottom:10px;border:1px solid var(--border-subtle)">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <span class="badge" style="background:rgba(255,85,0,0.18);color:var(--orange-bright);font-size:11px;font-weight:700">
+              {{ action.action_type|replace('_',' ')|title }}
+            </span>
+            <p style="margin:8px 0 0;font-size:13px;color:#FFFFFF">{{ action.message[:140] }}{% if action.message|length > 140 %}...{% endif %}</p>
+          </div>
+          <div style="text-align:right;font-size:11px;color:var(--text-muted);white-space:nowrap;margin-left:16px">
+            {{ action.sent_on.strftime('%b %d, %Y') }}<br>
+            <span class="badge-status {{ action.status }}" style="font-size:10px;margin-top:4px">{{ action.status }}</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Danger Zone -->
+    <div class="admin-card" style="border-color:rgba(255,51,51,0.3)">
+      <div class="section-header">
+        <h4 class="section-title" style="color:#FF4444"><i class="fa-solid fa-triangle-exclamation"></i> Danger Partition</h4>
+      </div>
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#FFFFFF">Expel Athlete Account</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">Permanently removes athlete vitals, attendance logs, and predictions.</div>
+        </div>
+        <form action="{{ url_for('admin.delete_member', member_id=member.id) }}" method="post"
+              onsubmit="return confirm('Permanently expunge {{ member.user.name }}? This action is irrevocable!')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn-danger-custom">
+            <i class="fa-solid fa-trash-can"></i> Expel Athlete
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Retention Action Modal -->
+<div class="modal fade" id="retentionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fa-solid fa-paper-plane" style="color:var(--orange)"></i> Dispatch Retention Incentive
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="{{ url_for('admin.send_retention_action', member_id=member.id) }}" method="post">
+        {{ action_form.hidden_tag() }}
+        <div class="modal-body">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px">
+            Dispatching intervention to <strong style="color:#FFFFFF">{{ member.user.name }}</strong>
+          </p>
+          <div class="admin-form-group">
+            <label class="admin-form-label">Engagement Channel</label>
+            {{ action_form.action_type(class_="admin-form-control") }}
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label">Message Payload</label>
+            {{ action_form.message(class_="admin-form-control", rows=4,
+               placeholder="Hey " ~ member.user.name ~ ", your MuscleVault coaches miss your energy! Return this week for a complimentary training adjustment.") }}
+            {% for error in action_form.message.errors %}
+              <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-dark-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-primary-custom">
+            <i class="fa-solid fa-paper-plane"></i> Send Now
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const attData = {{ weekly_attendance | tojson }};
+  initAttendanceBarChart('attendanceChart',
+    attData.map(d => d.week),
+    attData.map(d => d.count)
+  );
+</script>
+{% endblock %}

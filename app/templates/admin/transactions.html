@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions & Financial Ledger · MuscleVault{% endblock %}
+{% block page_title %}<i class="fa-solid fa-receipt" style="color:var(--orange)"></i> Invoices & Payment Ledger{% endblock %}
+
+{% block content %}
+<!-- Financial Summary KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fa-solid fa-wallet"></i></div>
+      <div>
+        <div class="kpi-label">Total Revenue Collected</div>
+        <div class="kpi-value" style="color:var(--orange-bright)">&#8377;{{ "{:,.0f}".format(total_revenue) }}</div>
+      </div>
+      <div class="kpi-sub">{{ paid_count + late_count }} settled payments</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(255,51,51,0.15);color:#FF4444"><i class="fa-solid fa-circle-exclamation"></i></div>
+      <div>
+        <div class="kpi-label">Overdue / Missed</div>
+        <div class="kpi-value" style="color:var(--risk-high)">&#8377;{{ "{:,.0f}".format(overdue_amount) }}</div>
+      </div>
+      <div class="kpi-sub">{{ missed_count }} missed payment cycles</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <div>
+        <div class="kpi-label">Paid On-Time</div>
+        <div class="kpi-value">{{ paid_count }}</div>
+      </div>
+      <div class="kpi-sub">Punctual member renewals</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(255,136,0,0.15);color:#FF8800"><i class="fa-solid fa-clock-rotate-left"></i></div>
+      <div>
+        <div class="kpi-label">Late Settlements</div>
+        <div class="kpi-value" style="color:var(--risk-medium)">{{ late_count }}</div>
+      </div>
+      <div class="kpi-sub">Delayed collections</div>
+    </div>
+  </div>
+</div>
+
+<!-- Action & Export Toolbar -->
+<div class="admin-card mb-4 p-3">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+    <!-- Filter and Search -->
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-0">
+      <div class="btn-group" role="group">
+        <a href="{{ url_for('admin.transactions', status='all', search=search) }}" 
+           class="{% if status_filter == 'all' %}btn-primary-custom{% else %}btn-dark-custom{% endif %}"
+           style="padding:7px 14px;font-size:12.5px">
+          All ({{ payments|length }})
+        </a>
+        <a href="{{ url_for('admin.transactions', status='paid', search=search) }}" 
+           class="{% if status_filter == 'paid' %}btn-primary-custom{% else %}btn-dark-custom{% endif %}"
+           style="padding:7px 14px;font-size:12.5px">
+          Paid
+        </a>
+        <a href="{{ url_for('admin.transactions', status='late', search=search) }}" 
+           class="{% if status_filter == 'late' %}btn-primary-custom{% else %}btn-dark-custom{% endif %}"
+           style="padding:7px 14px;font-size:12.5px">
+          Late
+        </a>
+        <a href="{{ url_for('admin.transactions', status='missed', search=search) }}" 
+           class="{% if status_filter == 'missed' %}btn-primary-custom{% else %}btn-dark-custom{% endif %}"
+           style="padding:7px 14px;font-size:12.5px">
+          Missed
+        </a>
+      </div>
+
+      <div class="search-bar" style="min-width:240px">
+        <i class="fa-solid fa-magnifying-glass" style="color:var(--text-dim)"></i>
+        <input type="text" name="search" placeholder="Search by name, TXN..." value="{{ search }}">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+      </div>
+      <button class="btn-primary-custom" type="submit" style="padding:7px 14px;font-size:12.5px">
+        <i class="fa-solid fa-filter"></i> Apply
+      </button>
+    </form>
+
+    <!-- Excel Downloads -->
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('admin.export_transactions') }}" class="btn-dark-custom"
+         title="Download complete transaction ledger as Excel .xlsx">
+        <i class="fa-solid fa-file-excel" style="color:var(--orange-bright)"></i>
+        <span>Export Transactions</span>
+      </a>
+
+      <a href="{{ url_for('admin.export_members') }}" class="btn-dark-custom"
+         title="Download full gym members and churn records as Excel .xlsx">
+        <i class="fa-solid fa-table" style="color:var(--orange-bright)"></i>
+        <span>Export Full Roster</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Transactions Table (Full Width) -->
+<div class="admin-card p-0">
+  <div class="section-header px-4 py-3 mb-0" style="border-bottom:1px solid var(--border-subtle)">
+    <h5 class="mb-0 text-white" style="font-size:15px;font-weight:700">
+      <i class="fa-solid fa-receipt me-2" style="color:var(--orange)"></i> All Recorded Invoices & Settlements
+    </h5>
+    <span class="badge" style="background:var(--bg-input);color:var(--orange-bright);font-size:11px;font-weight:700">{{ payments|length }} Records</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Reference ID</th>
+          <th>Athlete</th>
+          <th>Plan</th>
+          <th>Amount</th>
+          <th>Payment Mode</th>
+          <th>Due Date</th>
+          <th>Settled Date</th>
+          <th>Status</th>
+          <th class="text-end pe-4">Receipts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if payments %}
+          {% for p in payments %}
+          <tr>
+            <!-- Transaction ID -->
+            <td>
+              <span class="font-monospace fw-bold" style="color:var(--orange-bright);font-size:12.5px">
+                {{ p.transaction_id or 'TXN-' ~ '%06d'|format(p.id) }}
+              </span>
+            </td>
+
+            <!-- Member -->
+            <td>
+              <a href="{{ url_for('admin.member_detail', member_id=p.member_id) }}" style="font-weight:700;color:#FFFFFF">
+                {{ p.member.user.name if p.member and p.member.user else 'Athlete #' ~ p.member_id }}
+              </a>
+              <div style="font-size:12px;color:var(--text-muted)">{{ p.member.user.email if p.member and p.member.user else '' }}</div>
+            </td>
+
+            <!-- Plan -->
+            <td>
+              <span style="font-size:13px;color:var(--text-muted)">
+                {{ p.plan_name }}
+              </span>
+            </td>
+
+            <!-- Amount in INR -->
+            <td>
+              <span class="fw-bold text-white">&#8377;{{ "{:,.0f}".format(p.amount) }}</span>
+            </td>
+
+            <!-- Payment Method -->
+            <td>
+              <span class="badge" style="background:var(--bg-input);color:var(--text-muted);border:1px solid var(--border-subtle)">
+                <i class="fa-regular fa-credit-card me-1"></i>{{ p.payment_method or 'UPI' }}
+              </span>
+            </td>
+
+            <!-- Due Date -->
+            <td style="font-size:12.5px;color:var(--text-muted)">
+              {{ p.due_date.strftime('%d %b %Y') if p.due_date else '—' }}
+            </td>
+
+            <!-- Paid Date -->
+            <td style="font-size:12.5px">
+              {% if p.paid_date %}
+                <span style="color:#FFFFFF">{{ p.paid_date.strftime('%d %b %Y') }}</span>
+              {% else %}
+                <span style="color:var(--risk-high);font-style:italic">Unsettled</span>
+              {% endif %}
+            </td>
+
+            <!-- Status -->
+            <td>
+              <span class="badge-status {{ p.status }}">
+                {% if p.status == 'paid' %}<i class="fa-solid fa-circle" style="font-size:6px"></i> Paid
+                {% elif p.status == 'late' %}<i class="fa-solid fa-clock" style="font-size:8px"></i> Late
+                {% else %}<i class="fa-solid fa-xmark" style="font-size:8px"></i> Missed{% endif %}
+              </span>
+            </td>
+
+            <!-- Receipt & Actions -->
+            <td class="text-end pe-4">
+              <div class="d-inline-flex align-items-center gap-2">
+                {% if p.status == 'missed' %}
+                <form method="POST" action="{{ url_for('admin.settle_payment_manual', payment_id=p.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <input type="hidden" name="payment_method" value="UPI"/>
+                  <button type="submit" class="btn-primary-custom py-1 px-2" style="font-size:11px" title="Settle bill manually">
+                    Settle
+                  </button>
+                </form>
+                {% endif %}
+
+                <a href="{{ url_for('admin.view_receipt', payment_id=p.id) }}" target="_blank"
+                   class="btn-dark-custom py-1 px-2" style="font-size:11px" title="View PDF Tax Invoice">
+                  <i class="fa-solid fa-eye" style="color:var(--orange-bright)"></i>
+                </a>
+
+                <a href="{{ url_for('admin.download_receipt', payment_id=p.id) }}" 
+                   class="btn-dark-custom py-1 px-2" style="font-size:11px" title="Download PDF Receipt">
+                  <i class="fa-solid fa-download"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="9" class="text-center py-5">
+              <div class="empty-state">
+                <div class="icon"><i class="fa-solid fa-receipt"></i></div>
+                <div class="title">No Financial Transactions Located</div>
+                <div class="subtitle">Try clearing search parameters or adjusting status filters.</div>
+              </div>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

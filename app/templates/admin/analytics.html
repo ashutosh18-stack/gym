@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Analytics & Intelligence · MuscleVault{% endblock %}
+{% block page_title %}<i class="fa-solid fa-chart-line" style="color:var(--orange)"></i> Attendance & Risk Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <!-- Peak Check-in Hours -->
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <div class="chart-header">
+        <h3 class="chart-title"><i class="fa-solid fa-clock"></i> Peak Gym Check-in Hours</h3>
+        <span style="font-size:12px;color:var(--text-muted)">24-Hour Velocity</span>
+      </div>
+      <div class="chart-container" style="height:270px;position:relative">
+        <canvas id="peakHoursChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day of Week -->
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <div class="chart-header">
+        <h3 class="chart-title"><i class="fa-solid fa-calendar-week"></i> Attendance by Day of Week</h3>
+        <span style="font-size:12px;color:var(--text-muted)">Weekly Distribution</span>
+      </div>
+      <div class="chart-container" style="height:270px;position:relative">
+        <canvas id="dowChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Plan Churn Comparison -->
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <div class="chart-header">
+        <h3 class="chart-title"><i class="fa-solid fa-chart-column"></i> Churn Velocity by Plan</h3>
+      </div>
+      <div class="chart-container" style="height:220px;position:relative">
+        <canvas id="planChurnChart"></canvas>
+      </div>
+      <!-- Plan table -->
+      <div class="table-responsive mt-3">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Enrolled</th>
+              <th>Churned</th>
+              <th>Churn %</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pc in plan_churn %}
+            <tr>
+              <td style="font-weight:700;color:#FFFFFF">{{ pc.name }}</td>
+              <td style="color:var(--text-muted)">{{ pc.total }}</td>
+              <td style="color:var(--risk-high)">{{ pc.churned }}</td>
+              <td style="font-weight:700;color:{% if pc.churn_pct > 30 %}var(--risk-high){% elif pc.churn_pct > 15 %}var(--risk-medium){% else %}var(--risk-low){% endif %}">
+                {{ pc.churn_pct }}%
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revenue at Risk -->
+  <div class="col-lg-6">
+    <div class="admin-card h-100">
+      <div class="section-header">
+        <h3 class="section-title"><i class="fa-solid fa-vault"></i> Revenue Exposure Partition</h3>
+      </div>
+      {% if revenue_breakdown %}
+      {% for rb in revenue_breakdown %}
+      <div style="padding:16px;background:var(--bg-card-subtle);border-radius:10px;border:1px solid var(--border-subtle);margin-bottom:12px">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#FFFFFF">{{ rb.name }} Membership</div>
+            <div style="font-size:12.5px;color:var(--text-muted)">{{ rb.at_risk_count }} high-risk athlete{{ 's' if rb.at_risk_count != 1 }}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:800;color:var(--risk-high)">
+              &#8377;{{ "{:,.0f}".format(rb.revenue_at_risk) }}
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">At Risk / mo</div>
+          </div>
+        </div>
+        <!-- Mini bar -->
+        <div class="risk-bar-container mt-2">
+          <div class="risk-bar-fill high"
+               style="width:{% if revenue_breakdown[0].revenue_at_risk > 0 %}{{ ((rb.revenue_at_risk / revenue_breakdown|map(attribute='revenue_at_risk')|sum) * 100)|round(0) if revenue_breakdown|map(attribute='revenue_at_risk')|sum > 0 else 0 }}{% else %}0{% endif %}%">
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state">
+        <div class="icon"><i class="fa-solid fa-shield-heart"></i></div>
+        <div class="title">Zero Revenue Exposure</div>
+        <div class="subtitle">No high-risk accounts detected. Run model recalculation for latest predictions.</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Feature Importance Chart -->
+<div class="admin-card">
+  <div class="section-header">
+    <h3 class="section-title"><i class="fa-solid fa-microchip"></i> Machine Learning Architecture — Feature Weights</h3>
+    <span style="font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--orange-bright)">RandomForest Classifier</span>
+  </div>
+  <div class="text-center p-3">
+    {% set fi_path = url_for('static', filename='img/feature_importance.png') %}
+    <img src="{{ fi_path }}" alt="Feature Importance Chart" class="img-fluid"
+         style="max-width:760px;border-radius:10px;border:1px solid var(--border-card);box-shadow:0 8px 30px rgba(0,0,0,0.5)"
+         onerror="this.parentElement.innerHTML='<p style=\'color:var(--text-muted);font-size:13px\'>Feature importance matrix not generated yet. Execute train_model.py to render.</p>'">
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const hoursLabels = {{ hours_labels | tojson }};
+  const hoursCounts = {{ hours_counts | tojson }};
+  const dowLabels   = {{ dow_labels | tojson }};
+  const dowCounts   = {{ dow_counts | tojson }};
+  const planChurnData = {{ plan_churn | tojson }};
+  const planNames   = planChurnData.map(d => d.name);
+  const planChurns  = planChurnData.map(d => d.churn_pct);
+
+  initPeakHoursChart('peakHoursChart', hoursLabels, hoursCounts);
+  initDayOfWeekChart('dowChart', dowLabels, dowCounts);
+  initPlanChurnChart('planChurnChart', planNames, planChurns);
+</script>
+{% endblock %}

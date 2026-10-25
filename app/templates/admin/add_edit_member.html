@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}{% if action == 'add' %}Enroll Athlete{% else %}Edit Athlete{% endif %} · MuscleVault{% endblock %}
+{% block page_title %}{% if action == 'add' %}<i class="fa-solid fa-user-plus" style="color:var(--orange)"></i> Enroll Athlete{% else %}<i class="fa-solid fa-pen-to-square" style="color:var(--orange)"></i> Edit Athlete{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('admin.members_list') }}" class="btn-dark-custom" style="padding:7px 14px;font-size:12.5px">
+    <i class="fa-solid fa-arrow-left"></i> Back to Roster
+  </a>
+  <div style="width:1px;height:22px;background:var(--border-subtle)"></div>
+  <h2 style="margin:0;font-size:20px;color:#FFFFFF">
+    {% if action == 'add' %}
+      Enroll New Athlete
+    {% else %}
+      Edit Profile: {{ member.user.name }}
+    {% endif %}
+  </h2>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="admin-card">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <!-- Personal Info Section -->
+        <div class="section-title mb-3 pb-2" style="border-bottom:1px solid var(--border-subtle)">
+          <i class="fa-solid fa-circle-user"></i> Personal Identity
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.name.label.text }}</label>
+              {{ form.name(class_="admin-form-control", placeholder="Full name") }}
+              {% for error in form.name.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.email.label.text }}</label>
+              {{ form.email(class_="admin-form-control", placeholder="athlete@example.com") }}
+              {% for error in form.email.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.phone.label.text }}</label>
+              {{ form.phone(class_="admin-form-control", placeholder="+91 98765 43210") }}
+            </div>
+          </div>
+          {% if action == 'add' %}
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.password.label.text }}</label>
+              {{ form.password(class_="admin-form-control", placeholder="Min 6 characters") }}
+              {% for error in form.password.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Membership Section -->
+        <div class="section-title mb-3 pb-2" style="border-bottom:1px solid var(--border-subtle)">
+          <i class="fa-solid fa-id-card"></i> Membership Enrollment Details
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.plan_id.label.text }}</label>
+              {{ form.plan_id(class_="admin-form-control") }}
+              {% for error in form.plan_id.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.status.label.text }}</label>
+              {{ form.status(class_="admin-form-control") }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.join_date.label.text }}</label>
+              {{ form.join_date(class_="admin-form-control", type="date") }}
+            </div>
+          </div>
+          {% if action == 'edit' and form.renewal_date is defined %}
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.renewal_date.label.text }}</label>
+              {{ form.renewal_date(class_="admin-form-control", type="date") }}
+            </div>
+          </div>
+          {% else %}
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label"><i class="fa-solid fa-clock-rotate-left text-warning me-1"></i> Membership Finish / Renewal Date</label>
+              <div id="renewalPreviewBox" style="background:rgba(255,102,0,0.08);border:1px dashed rgba(255,102,0,0.4);border-radius:8px;padding:9px 14px;color:#FFFFFF;font-size:13.5px;font-weight:700">
+                <i class="fa-solid fa-wand-magic-sparkles text-warning me-1"></i> <span id="renewalPreviewDate">Auto-adjusted based on Start Date + Plan</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">
+                Automatically calculated as per membership duration.
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">{{ form.weekly_visit_goal.label.text }}</label>
+              {{ form.weekly_visit_goal(class_="admin-form-control", min=1, max=14) }}
+              {% for error in form.weekly_visit_goal.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex gap-3">
+          {{ form.submit(class_="btn-primary-custom") }}
+          <a href="{{ url_for('admin.members_list') }}" class="btn-dark-custom">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if action == 'edit' and member %}
+  <!-- Right Column: Subscription Desk -->
+  <div class="col-lg-4">
+    <!-- Status Overview -->
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Validity Status</h4>
+      </div>
+      <div class="mb-3">
+        <div class="admin-form-label">Current Expiry</div>
+        <div style="font-size:18px;font-weight:700;color:#FFFFFF">
+          {{ member.renewal_date.strftime('%d %b %Y') if member.renewal_date else 'No Renewal Date' }}
+        </div>
+        {% if member.is_expired %}
+          <div class="badge mt-2" style="background:rgba(255,51,51,0.2);color:#FF4444;border:1px solid rgba(255,51,51,0.4)">
+            <i class="fa-solid fa-triangle-exclamation me-1"></i> Expired / Inactive
+          </div>
+        {% elif member.days_remaining is not none %}
+          <div class="badge mt-2" style="background:rgba(255,85,0,0.18);color:var(--orange-bright);border:1px solid rgba(255,85,0,0.4)">
+            <i class="fa-solid fa-circle-check me-1"></i> Active ({{ member.days_remaining }} days remaining)
+          </div>
+        {% endif %}
+      </div>
+
+      {% if member.pending_payment %}
+      <div class="p-3 mb-3 rounded" style="background:rgba(255,136,0,0.1);border:1px solid rgba(255,136,0,0.35)">
+        <div class="fw-bold mb-1" style="font-size:13px;color:var(--orange-bright)">
+          <i class="fa-solid fa-bell me-1"></i> Pending Bill: &#8377;{{ "{:,.0f}".format(member.pending_payment.amount) }}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)" class="mb-2">
+          {{ member.pending_payment.notes }} &bull; Issued: {{ member.pending_payment.due_date.strftime('%d %b') }}
+        </div>
+        <form method="POST" action="{{ url_for('admin.settle_payment_manual', payment_id=member.pending_payment.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="payment_method" value="UPI"/>
+          <button type="submit" class="btn-primary-custom w-100 py-1" style="font-size:12px">
+            <i class="fa-solid fa-check"></i> Settle Bill
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Renewal Request to Member -->
+    <div class="admin-card mb-4">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-paper-plane"></i> Send Renewal Bill</h4>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">
+        Issue an official MuscleVault payment invoice directly to this athlete's portal.
+      </p>
+      <form method="POST" action="{{ url_for('admin.request_renewal', member_id=member.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Duration Tier</label>
+          <select name="months" class="admin-form-control">
+            <option value="1">1 Month — &#8377;1,500</option>
+            <option value="3" selected>3 Months — &#8377;3,500</option>
+            <option value="6">6 Months — &#8377;8,500</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary-custom w-100 py-2">
+          <i class="fa-solid fa-paper-plane"></i> Dispatch Invoice
+        </button>
+      </form>
+    </div>
+
+    <!-- Direct Manual Payment -->
+    <div class="admin-card">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-cash-register"></i> Counter Settlement</h4>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">
+        Collect payment on desk and immediately reactivate athlete subscription.
+      </p>
+      <form method="POST" action="{{ url_for('admin.manual_payment', member_id=member.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="admin-form-group mb-2">
+          <label class="admin-form-label">Duration</label>
+          <select name="months" class="admin-form-control">
+            <option value="1">1 Month — &#8377;1,500</option>
+            <option value="3" selected>3 Months — &#8377;3,500</option>
+            <option value="6">6 Months — &#8377;8,500</option>
+          </select>
+        </div>
+        <div class="admin-form-group mb-2">
+          <label class="admin-form-label">Payment Mode</label>
+          <select name="payment_method" class="admin-form-control">
+            <option value="UPI">UPI (GPay / PhonePe / QR)</option>
+            <option value="Card">Debit / Credit Card (POS)</option>
+          </select>
+        </div>
+        <div class="admin-form-group mb-3">
+          <label class="admin-form-label">Notes (Optional)</label>
+          <input type="text" name="notes" class="admin-form-control" placeholder="Payment receipt note (optional)">
+        </div>
+        <button type="submit" class="btn-primary-custom w-100 py-2">
+          <i class="fa-solid fa-circle-check"></i> Settle & Reactivate
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const joinDateInput = document.getElementById('join_date');
+  const planSelect = document.getElementById('plan_id');
+  const previewText = document.getElementById('renewalPreviewDate');
+
+  if (joinDateInput && planSelect && previewText) {
+    function updateRenewalPreview() {
+      const joinVal = joinDateInput.value;
+      if (!joinVal) {
+        previewText.textContent = "Please select Start Date";
+        return;
+      }
+
+      const selectedOpt = planSelect.options[planSelect.selectedIndex];
+      let durationDays = 30; // default
+      if (selectedOpt) {
+        const text = selectedOpt.textContent || "";
+        if (text.includes("180 days") || text.includes("6 Month")) {
+          durationDays = 180;
+        } else if (text.includes("90 days") || text.includes("3 Month")) {
+          durationDays = 90;
+        } else if (text.includes("30 days") || text.includes("1 Month")) {
+          durationDays = 30;
+        }
+      }
+
+      const startDate = new Date(joinVal);
+      if (!isNaN(startDate.getTime())) {
+        const endDate = new Date(startDate);
+        endDate.setDate(endDate.getDate() + durationDays);
+        
+        const options = { year: 'numeric', month: 'short', day: 'numeric' };
+        const formatted = endDate.toLocaleDateString('en-GB', options);
+        previewText.innerHTML = `<span style="color:#FFAA00">${formatted}</span> (${durationDays} days duration)`;
+      }
+    }
+
+    joinDateInput.addEventListener('change', updateRenewalPreview);
+    planSelect.addEventListener('change', updateRenewalPreview);
+    updateRenewalPreview();
+  }
+});
+</script>
+{% endblock %}

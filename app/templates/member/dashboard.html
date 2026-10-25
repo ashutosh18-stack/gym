@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Athlete Dashboard · MuscleVault{% endblock %}
+
+{% block content %}
+<!-- Welcome & Action Header -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h1 style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:#FFFFFF;margin:0">
+      Welcome, {{ current_user.name.split()[0] }}
+    </h1>
+    <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">
+      {{ today.strftime('%A, %B %d, %Y') }} · <span style="color:var(--orange-bright);font-weight:600">{{ member.plan.name if member.plan else 'Standard' }} Athlete</span>
+    </p>
+  </div>
+
+  <!-- Check-in Action across Multi-Sessions -->
+  <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+    {% if today_attendances %}
+      {% for att in today_attendances %}
+      <div class="badge" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;padding:8px 12px;font-size:12px;border-radius:10px">
+        <i class="fa-solid fa-circle-check text-success me-1"></i> {{ att.session_period }}: {{ att.check_in_time.strftime('%I:%M %p') }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if not active_session %}
+    <button type="button" class="checkin-btn" style="opacity:0.6;background:#1B1B24;color:var(--text-muted);box-shadow:none;cursor:not-allowed" onclick="alert('Attendance session is currently inactive. Please ask front desk to launch today\'s session.')">
+      <i class="fa-solid fa-lock" style="font-size:15px"></i>
+      <span>Session Inactive</span>
+    </button>
+    {% elif current_period_attendance %}
+    <div class="badge" style="background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.4);color:#10B981;padding:10px 16px;font-size:13px;border-radius:12px">
+      <i class="fa-solid fa-circle-check me-2"></i> {{ current_period }} Session Done ({{ current_period_attendance.check_in_time.strftime('%I:%M %p') }})
+    </div>
+    {% else %}
+    <button type="button" class="checkin-btn" onclick="openQrScannerModal()">
+      <i class="fa-solid fa-camera" style="font-size:17px"></i>
+      <span>Scan QR ({{ current_period }} Session)</span>
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Subscription Status Alerts (Deactivated / Renewal Request) -->
+{% if pending_payment %}
+<div class="admin-card mb-4" style="border:1px solid rgba(255,136,0,0.5);background:rgba(255,136,0,0.08)">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:44px;height:44px;background:rgba(255,136,0,0.18);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--orange-bright);font-size:20px">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF">Membership Renewal Invoice Pending Settlement</div>
+        <div style="font-size:13px;color:var(--text-muted)">
+          MuscleVault issued your subscription invoice: <strong>{{ pending_payment.notes or 'Gym Membership' }}</strong> for <strong>&#8377;{{ "{:,.0f}".format(pending_payment.amount) }}</strong>.
+          {% if is_expired %}<span style="color:var(--risk-high);font-weight:600">(Pass currently inactive)</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('member.pay_bill', payment_id=pending_payment.id) }}" class="btn-primary-custom" style="padding:9px 22px">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Approve & Settle &#8377;{{ "{:,.0f}".format(pending_payment.amount) }}</span>
+    </a>
+  </div>
+</div>
+{% elif is_expired or member.status == 'churned' %}
+<div class="admin-card mb-4" style="border:1px solid rgba(255,51,51,0.4);background:rgba(255,51,51,0.08)">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:44px;height:44px;background:rgba(255,51,51,0.18);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--risk-high);font-size:20px">
+        <i class="fa-solid fa-circle-exclamation"></i>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF">Subscription Expired — Access Deactivated</div>
+        <div style="font-size:13px;color:var(--text-muted)">
+          Your MuscleVault pass expired on <strong>{{ member.renewal_date.strftime('%d %b %Y') if member.renewal_date else 'Past' }}</strong>. You can renew online right now to immediately reactivate your membership!
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('member.renew_membership') }}" class="btn-primary-custom" style="padding:9px 20px">
+        <i class="fa-solid fa-repeat me-1"></i> Renew & Reactivate
+      </a>
+      <a href="{{ url_for('member.transactions') }}" class="btn-dark-custom" style="border-color:rgba(255,51,51,0.5);color:var(--risk-high)">
+        <i class="fa-solid fa-receipt me-1"></i> Past Invoices
+      </a>
+    </div>
+  </div>
+</div>
+{% elif days_remaining is not none and days_remaining <= 15 %}
+<!-- 15-Day Early Renewal Reminder Banner -->
+<div class="admin-card mb-4" style="border:1px solid rgba(255,170,0,0.5);background:linear-gradient(135deg, rgba(255,170,0,0.14), rgba(255,85,0,0.06));border-radius:14px">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:46px;height:46px;background:rgba(255,170,0,0.22);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--orange-bright);font-size:22px">
+        <i class="fa-solid fa-bell"></i>
+      </div>
+      <div>
+        <div style="font-size:15.5px;font-weight:800;color:#FFFFFF">
+          Membership Renewal Reminder — {{ days_remaining }} Day{% if days_remaining != 1 %}s{% endif %} Remaining
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px">
+          Your active pass finishes on <strong style="color:#FFAA00">{{ member.renewal_date.strftime('%d %b %Y') }}</strong>.
+          Renew early today — your new subscription starts automatically on <strong>{{ member.renewal_date.strftime('%d %b %Y') }}</strong> right after your current pass ends!
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('member.renew_membership') }}" class="btn-primary-custom" style="padding:9px 24px;box-shadow:0 0 18px rgba(255,102,0,0.35)">
+      <i class="fa-solid fa-repeat me-1"></i> Renew Pass Now
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- KPI Cards Row -->
+<div class="row g-4 mb-4">
+  <!-- Plan Card -->
+  <div class="col-md-4">
+    <div class="member-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div class="kpi-icon"><i class="fa-solid fa-id-card"></i></div>
+          <div>
+            <div class="kpi-label">Active Pass</div>
+            <div style="font-size:17px;font-weight:800;color:#FFFFFF">{{ member.plan.name if member.plan else 'No Plan' }}</div>
+          </div>
+        </div>
+        {% if member.renewal_date %}
+        <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:10px;padding:12px 16px">
+          <div style="font-size:12px;color:var(--text-muted)">Expires {{ member.renewal_date.strftime('%b %d, %Y') }}</div>
+          <div style="font-size:22px;font-weight:900;color:{% if days_remaining <= 7 %}var(--risk-high){% elif days_remaining <= 14 %}var(--risk-medium){% else %}var(--orange-bright){% endif %};line-height:1.2;margin-top:2px">
+            {{ days_remaining }} days left
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <a href="{{ url_for('member.renew_membership') }}" class="btn-dark-custom btn-sm w-100 mt-3 text-center" style="border-color:rgba(255,102,0,0.35);color:var(--orange-bright);padding:7px">
+        <i class="fa-solid fa-repeat me-1"></i> Renew / Extend Pass
+      </a>
+    </div>
+  </div>
+
+  <!-- Weekly Visits Goal -->
+  <div class="col-md-4">
+    <div class="member-card h-100">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div class="kpi-icon"><i class="fa-solid fa-chart-simple"></i></div>
+        <div>
+          <div class="kpi-label">Weekly Velocity</div>
+          <div style="font-size:17px;font-weight:800;color:#FFFFFF">{{ week_visits }} / {{ member.weekly_visit_goal }} visits</div>
+        </div>
+      </div>
+      <!-- Progress bar -->
+      <div style="background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:100px;height:10px;overflow:hidden;margin-bottom:10px">
+        <div style="height:100%;border-radius:100px;background:var(--orange-gradient);
+                    box-shadow:0 0 10px rgba(255,85,0,0.5);
+                    width:{{ [((week_visits / member.weekly_visit_goal) * 100)|round(0), 100]|min }}%;
+                    transition:width 0.8s ease"></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted)">
+        {% if week_visits >= member.weekly_visit_goal %}
+          <i class="fa-solid fa-circle-check text-warning me-1"></i> Weekly target completed!
+        {% else %}
+          {{ member.weekly_visit_goal - week_visits }} more visits to complete this week's target
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div class="col-md-4">
+    <div class="member-card h-100">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div class="kpi-icon"><i class="fa-solid fa-fire"></i></div>
+        <div>
+          <div class="kpi-label">Consistency Streak</div>
+          <div style="font-size:26px;font-weight:900;color:var(--orange-bright);line-height:1">{{ streak }} Days</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin:0">
+        {% if streak >= 7 %}Phenomenal discipline. Keep pushing the limits!
+        {% elif streak >= 3 %}Great momentum! Consistency yields results.
+        {% elif streak >= 1 %}Checked in! Daily effort compounds.
+        {% else %}Initiate your streak today — check in above!
+        {% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- AI Nutrition & Diet Protocol Spotlight -->
+<div class="member-card mb-4" style="border:1px solid rgba(255,85,0,0.35)">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:48px;height:48px;background:rgba(255,85,0,0.14);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--orange-bright);border:1px solid rgba(255,85,0,0.3)">
+        <i class="fa-solid fa-utensils"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <h4 class="mb-0 fw-bold text-white fs-6" style="font-family:'Outfit',sans-serif">MuscleVault Nutritional Protocol</h4>
+          {% if member.latest_diet_plan %}
+          <span class="badge" style="background:var(--orange-gradient);color:#000;font-weight:800;font-size:11px">
+            {{ member.latest_diet_plan.goal.replace('_',' ').title() }}
+          </span>
+          {% endif %}
+        </div>
+        <div class="small mt-1" style="color:var(--text-muted)">
+          {% if member.latest_diet_plan %}
+            Target: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.target_calories) }} kcal</strong> &bull; Protein: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.protein_g) }}g</strong> &bull; Hydration: <strong class="text-white">{{ member.latest_diet_plan.water_liters }}L</strong> &bull; {{ member.latest_diet_plan.diet_preference.replace('_',' ').title() }}
+          {% else %}
+            Access your scientifically tailored 8-stage meal timeline designed for your body composition.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if member.latest_diet_plan %}
+      <a href="{{ url_for('member.view_diet_plan') }}" target="_blank" class="btn-dark-custom" style="padding:8px 16px;font-size:12.5px">
+        <i class="fa-solid fa-file-pdf" style="color:var(--orange-bright)"></i> View PDF
+      </a>
+      {% endif %}
+      <a href="{{ url_for('member.diet_plan') }}" class="btn-primary-custom" style="padding:8px 18px;font-size:12.5px">
+        <i class="fa-solid fa-utensils"></i>
+        <span>{{ 'Inspect Diet Plan' if member.latest_diet_plan else 'Calculate Diet Protocol' }}</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Heatmap Grid -->
+<div class="member-card mb-4">
+  <div class="section-header">
+    <h3 class="section-title">
+      <i class="fa-solid fa-calendar-week"></i> 7-Day Training Attendance
+    </h3>
+    <span style="font-size:12px;color:var(--text-muted)">Weekly Activity Log</span>
+  </div>
+  <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap pt-2">
+    {% for day in weekly_calendar %}
+    <div class="text-center flex-grow-1" style="min-width:60px">
+      <div style="height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;
+                  background:{% if day.attended %}rgba(255,85,0,0.2){% else %}var(--bg-card-subtle){% endif %};
+                  color:{% if day.attended %}var(--orange-bright){% else %}var(--text-dim){% endif %};
+                  border:1px solid {% if day.attended %}var(--orange){% else %}var(--border-subtle){% endif %};
+                  {% if day.is_today %}box-shadow:0 0 14px rgba(255,85,0,0.5);outline:2px solid var(--orange);{% endif %}">
+        {% if day.attended %}<i class="fa-solid fa-check"></i>{% else %}{{ day.date.day }}{% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-top:6px;text-transform:uppercase">{{ day.day }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Monthly Visits Chart -->
+<div class="member-card mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h3 class="section-title">
+      <i class="fa-solid fa-chart-line"></i> Monthly Check-in Trajectory
+    </h3>
+    <a href="{{ url_for('member.attendance') }}" class="btn-dark-custom" style="padding:6px 14px;font-size:12px">
+      Full Calendar <i class="fa-solid fa-arrow-right ms-1"></i>
+    </a>
+  </div>
+  <div style="height:220px;position:relative">
+    <canvas id="memberVisitsChart"></canvas>
+  </div>
+</div>
+
+<!-- Notifications Preview -->
+{% if notif_count > 0 %}
+<div class="admin-card" style="border-left:4px solid var(--orange) !important">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="font-size:22px;color:var(--orange-bright)">
+        <i class="fa-solid fa-bell"></i>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF">You have {{ notif_count }} unread communication{{ 's' if notif_count != 1 }}</div>
+        <div style="font-size:13px;color:var(--text-muted)">From the MuscleVault operations team</div>
+      </div>
+    </div>
+    <a href="{{ url_for('member.notifications') }}" class="btn-primary-custom" style="padding:8px 18px;font-size:12.5px">
+      View Inbox
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- QR Camera Scanner & Success Modal -->
+{% include "member/_qr_scanner_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const visitsData = {{ monthly_visits | tojson }};
+  initMemberVisitsChart('memberVisitsChart',
+    visitsData.map(d => d.month),
+    visitsData.map(d => d.count)
+  );
+</script>
+{% endblock %}

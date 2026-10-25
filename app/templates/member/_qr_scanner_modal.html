@@ -1,0 +1,706 @@
+<!-- ══════════════════════════════════════════════════════════════════
+     PREMIUM STEALTH HUD CAMERA QR SCANNER MODAL (50M GEOFENCED)
+     ══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:440px">
+    <div class="modal-content" style="background:#09090D;border:1px solid rgba(255,85,0,0.5);border-radius:24px;overflow:hidden;box-shadow:0 0 50px rgba(255,85,0,0.35)">
+      
+      <!-- Modal Header -->
+      <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08);background:linear-gradient(180deg, rgba(255,85,0,0.12) 0%, rgba(255,85,0,0.02) 100%);padding:18px 24px">
+        <div class="d-flex align-items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:12px;background:rgba(255,85,0,0.18);border:1px solid var(--orange);display:flex;align-items:center;justify-content:center;color:var(--orange-bright);font-size:18px;box-shadow:0 0 15px rgba(255,85,0,0.4)">
+            <i class="fa-solid fa-qrcode"></i>
+          </div>
+          <div>
+            <h5 class="modal-title m-0" id="cameraScannerModalLabel" style="font-family:'Outfit',sans-serif;font-weight:900;color:#FFFFFF;font-size:18px;letter-spacing:0.5px">
+              MuscleVault Scanner
+            </h5>
+            <div style="font-size:12px;color:var(--text-muted)">Point camera at counter screen · 50m geofence</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" onclick="closeQrScannerModal()" aria-label="Close" style="opacity:0.8"></button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body p-4 text-center" style="background:#09090D">
+
+        <!-- Geofence Proximity Status Pill -->
+        <div id="gpsStatusBox" class="mb-3 px-3 py-2 rounded-pill d-inline-flex align-items-center gap-2" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);font-size:12px;color:var(--text-muted);transition:all 0.3s ease">
+          <i class="fa-solid fa-location-crosshairs fa-spin" style="color:var(--orange)"></i>
+          <span id="gpsStatusMessage">Checking 50m GPS perimeter...</span>
+        </div>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             HIGH-TECH SCANNER VIEWFINDER BOX (FIXED ASPECT RATIO - NO GLITCH)
+             ───────────────────────────────────────────────────────────── -->
+        <div class="scanner-viewport-box" style="position:relative;width:100%;max-width:320px;height:320px;margin:0 auto;border-radius:22px;overflow:hidden;background:#000000;border:2px solid rgba(255,85,0,0.4);box-shadow:inset 0 0 30px rgba(0,0,0,0.9), 0 0 25px rgba(255,85,0,0.2)">
+          
+          <!-- Loading / Permission Standby Placeholder -->
+          <div id="qrReaderPlaceholder" style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:2;background:#000000">
+            <div class="spinner-border mb-3" style="color:var(--orange);width:40px;height:40px;border-width:3px" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <div style="font-size:14px;color:#FFFFFF;font-weight:700">Connecting Camera...</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Tap 'Allow' if your browser prompts for permission.</div>
+          </div>
+
+          <!-- HTML5 QR Code Engine Mount Point -->
+          <div id="qrReader" style="width:100% !important;height:100% !important;position:relative;z-index:1"></div>
+
+          <!-- Scanner HUD Overlay: 4 Corner Brackets -->
+          <div class="hud-corner top-left"></div>
+          <div class="hud-corner top-right"></div>
+          <div class="hud-corner bottom-left"></div>
+          <div class="hud-corner bottom-right"></div>
+
+          <!-- Scanning Laser Line -->
+          <div id="scannerLaser" class="scanner-laser-line"></div>
+        </div>
+
+        <!-- Status & Camera Controls Bar -->
+        <div class="d-flex align-items-center justify-content-between mt-3 px-2">
+          <!-- Live Status Indicator -->
+          <div id="scannerStatusPill" class="d-flex align-items-center gap-2" style="font-size:12px;color:#10B981">
+            <span class="scanner-dot pulse"></span>
+            <span id="scannerStatusText">Align QR inside frame</span>
+          </div>
+
+          <!-- Camera Switch Toggle Button -->
+          <button type="button" class="btn btn-sm btn-dark" style="border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#E2E2EA;border-radius:10px;font-size:12px;padding:5px 12px" onclick="toggleCameraSwitch()">
+            <i class="fa-solid fa-camera-rotate me-1" style="color:var(--orange)"></i> Flip
+          </button>
+        </div>
+
+        <!-- Alternative Fast Action Buttons -->
+        <div class="mt-3 pt-3 d-flex flex-wrap gap-2 justify-content-center" style="border-top:1px solid rgba(255,255,255,0.08)">
+          <input type="file" id="qrPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="handleQrPhotoUpload(this)">
+          
+          <button type="button" class="btn btn-warning btn-sm fw-bold px-3 py-2 d-flex align-items-center gap-2" style="border-radius:12px;background:var(--orange-gradient);border:none;color:#FFFFFF;box-shadow:0 0 15px rgba(255,85,0,0.3)" onclick="document.getElementById('qrPhotoInput').click()">
+            <i class="fa-solid fa-camera"></i>
+            <span>Snap / Upload QR Photo</span>
+          </button>
+
+          <button type="button" class="btn btn-dark btn-sm px-3 py-2 text-light" style="border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05)" onclick="restartScannerEngine()">
+            <i class="fa-solid fa-arrows-rotate me-1"></i> Restart
+          </button>
+        </div>
+
+        <!-- Feedback & Error Notifications -->
+        <div id="scannerAlert" class="mt-3 alert d-none text-start" role="alert" style="font-size:13px;border-radius:14px;border:1px solid rgba(255,85,0,0.3)"></div>
+
+        <!-- Manual QR Token Fallback Toggle -->
+        <div class="mt-3 pt-2">
+          <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" style="color:var(--orange-bright);font-size:12px" onclick="document.getElementById('manualTokenRow').classList.toggle('d-none')">
+            <i class="fa-solid fa-keyboard me-1"></i> Camera trouble? Enter counter token manually
+          </button>
+          <div id="manualTokenRow" class="d-none mt-2">
+            <div class="input-group input-group-sm">
+              <input type="text" id="manualTokenInput" class="form-control admin-input" placeholder="Paste counter session token...">
+              <button class="btn btn-primary-custom" type="button" onclick="submitManualToken()">Verify</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.3);justify-content:space-between;padding:12px 24px">
+        <span style="font-size:12px;color:var(--text-dim)"><i class="fa-solid fa-shield-halved me-1"></i> MuscleVault AI Auto-Detect</span>
+        <button type="button" class="btn-dark-custom" onclick="closeQrScannerModal()" style="padding:6px 16px;font-size:13px">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     SUCCESS CHECK-IN CONFIRMATION MODAL
+     ══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="attendanceSuccessModal" tabindex="-1" aria-labelledby="attendanceSuccessModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:400px">
+    <div class="modal-content text-center p-4" style="background:#09090D;border:2px solid var(--orange);border-radius:26px;box-shadow:0 0 60px rgba(255,85,0,0.45)">
+      
+      <div style="width:76px;height:76px;border-radius:50%;background:rgba(255,85,0,0.15);border:2px solid var(--orange);color:var(--orange-bright);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:36px;box-shadow:0 0 30px rgba(255,85,0,0.4)">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+
+      <h3 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:900;color:#FFFFFF;margin-bottom:6px">
+        ATTENDANCE CONFIRMED!
+      </h3>
+      <p style="color:var(--text-muted);font-size:13px;margin-bottom:18px">
+        Your workout visit has been registered for today.
+      </p>
+
+      <div class="p-3 mb-4 rounded-3 text-start" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)">
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Workout Session:</span>
+          <strong id="successSessionTitle" style="color:#FFFFFF;font-size:13px">Morning Workout Session</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Check-in Time:</span>
+          <span id="successCheckInTime" style="color:var(--orange-bright);font-weight:700;font-family:'JetBrains Mono',monospace;font-size:13px">--:-- --</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Geofence Proximity:</span>
+          <span id="successDistance" style="color:#10B981;font-weight:700;font-size:13px">
+            <i class="fa-solid fa-shield-halved me-1"></i> Verified (<50m)
+          </span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span style="color:var(--text-muted);font-size:13px">Training Streak:</span>
+          <span id="successStreak" style="color:var(--orange-light);font-weight:800;font-size:13px">🔥 1 Day</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary-custom w-100" style="padding:12px;font-size:15px;font-weight:800;border-radius:14px" onclick="window.location.reload()">
+        <i class="fa-solid fa-thumbs-up me-2"></i> Done & View Dashboard
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────
+     GLITCH-FREE CSS STYLING FOR SCANNER HUD
+     ───────────────────────────────────────────────────────────── -->
+<style>
+/* Laser Scanning Line Animation */
+.scanner-laser-line {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #FF5500 50%, transparent 100%);
+  box-shadow: 0 0 16px #FF5500, 0 0 30px #FF7700;
+  animation: laserScanAnim 2.2s infinite ease-in-out;
+  z-index: 5;
+}
+
+@keyframes laserScanAnim {
+  0% { top: 4%; opacity: 0.2; }
+  50% { top: 94%; opacity: 1; }
+  100% { top: 4%; opacity: 0.2; }
+}
+
+/* 4 Glowing Corner Brackets for Scanner HUD */
+.hud-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #FF5500;
+  border-style: solid;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(255,85,0,0.5);
+}
+.hud-corner.top-left {
+  top: 16px;
+  left: 16px;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 8px;
+}
+.hud-corner.top-right {
+  top: 16px;
+  right: 16px;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 8px;
+}
+.hud-corner.bottom-left {
+  bottom: 16px;
+  left: 16px;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 8px;
+}
+.hud-corner.bottom-right {
+  bottom: 16px;
+  right: 16px;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 8px;
+}
+
+/* Scanner Pulsing Dot */
+.scanner-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10B981;
+  display: inline-block;
+}
+.scanner-dot.pulse {
+  animation: pulseDot 1.5s infinite;
+}
+@keyframes pulseDot {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.4); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.7; }
+}
+
+/* CLEAN CONTAINER OVERRIDES TO PREVENT HTML5-QRCODE GLITCHES */
+#qrReader {
+  border: none !important;
+  background: #000000 !important;
+}
+#qrReader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 20px !important;
+}
+#qrReader__scan_region {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+/* HIDE UNWANTED INJECTED CONTROLS */
+#qrReader img[alt="Info icon"],
+#qrReader__header_message,
+#qrReader__status_span,
+#qrReader__dashboard_section_csr span,
+#qrReader__dashboard_section_swaplink,
+#qrReader select,
+#qrReader input,
+#qrReader button {
+  display: none !important;
+}
+</style>
+
+<!-- HTML5 QR Code Library (Local with CDN fallback) -->
+<script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+<script>
+if (typeof Html5Qrcode === 'undefined') {
+  document.write('<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
+}
+</script>
+
+<script>
+let html5QrScannerInstance = null;
+let currentFacingMode = "environment"; // default to rear camera
+let availableCameraList = [];
+let activeCameraIndex = 0;
+let userLatitude = null;
+let userLongitude = null;
+let isProcessingCheckin = false;
+let scannerModalInstance = null;
+let successModalInstance = null;
+
+// Background GPS acquisition (does not interfere with camera)
+function acquireUserGps() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      userLatitude = pos.coords.latitude;
+      userLongitude = pos.coords.longitude;
+      const gpsBox = document.getElementById('gpsStatusBox');
+      const gpsMsg = document.getElementById('gpsStatusMessage');
+      if (gpsBox) {
+        gpsBox.style.borderColor = 'rgba(16,185,129,0.5)';
+        gpsBox.style.background = 'rgba(16,185,129,0.08)';
+      }
+      if (gpsMsg) {
+        gpsMsg.innerHTML = `<span style="color:#10B981"><i class="fa-solid fa-circle-check me-1"></i> GPS Locked (50m Radius active)</span>`;
+      }
+    },
+    (err) => {},
+    { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// OPEN MODAL & START CAMERA
+// ─────────────────────────────────────────────────────────────
+function openQrScannerModal() {
+  const modalEl = document.getElementById('cameraScannerModal');
+  if (modalEl) {
+    scannerModalInstance = new bootstrap.Modal(modalEl);
+    scannerModalInstance.show();
+  }
+
+  // Reset alert & feedback
+  const alertEl = document.getElementById('scannerAlert');
+  if (alertEl) {
+    alertEl.className = 'mt-3 alert d-none text-start';
+    alertEl.innerText = '';
+  }
+  isProcessingCheckin = false;
+
+  // Launch camera
+  setTimeout(() => {
+    initGlitchFreeScanner();
+  }, 250);
+
+  // Fetch GPS in background
+  setTimeout(acquireUserGps, 800);
+}
+
+// ─────────────────────────────────────────────────────────────
+// GLITCH-FREE OPTIMIZED QR SCANNER ENGINE
+// ─────────────────────────────────────────────────────────────
+async function initGlitchFreeScanner() {
+  const laser = document.getElementById('scannerLaser');
+  const alertEl = document.getElementById('scannerAlert');
+  const placeholder = document.getElementById('qrReaderPlaceholder');
+  const statusText = document.getElementById('scannerStatusText');
+  const statusPill = document.getElementById('scannerStatusPill');
+
+  if (laser) laser.style.display = 'block';
+  if (placeholder) placeholder.style.display = 'flex';
+  if (statusText) statusText.innerText = 'Connecting camera...';
+
+  // In-App Browser Detection (WhatsApp / Telegram / Instagram)
+  const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+  const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line|Messenger/i.test(ua);
+  if (isInApp) {
+    if (laser) laser.style.display = 'none';
+    if (placeholder) placeholder.style.display = 'none';
+    showCameraNotice(
+      "You are in WhatsApp / In-App browser.<br>" +
+      "WhatsApp blocks live camera feeds for web apps.<br><br>" +
+      "<strong>Solution:</strong> Tap the <strong>3 dots (⋮)</strong> at top-right and choose <strong>'Open in Chrome'</strong> (or Safari).<br>" +
+      "Or tap the yellow <strong>'Snap / Upload QR Photo'</strong> button below!"
+    );
+    return;
+  }
+
+  // Check Secure Context
+  if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    if (laser) laser.style.display = 'none';
+    if (placeholder) placeholder.style.display = 'none';
+    showCameraNotice("Camera requires HTTPS. Please open the secure https:// link in your browser.");
+    return;
+  }
+
+  // Clean up any existing scanner
+  await stopScannerEngine();
+
+  // Create clean instance targeting only QR codes for 5x speed and zero lag
+  try {
+    html5QrScannerInstance = new Html5Qrcode("qrReader", {
+      formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ],
+      verbose: false
+    });
+  } catch(e) {
+    console.warn("Html5Qrcode init error:", e);
+  }
+
+  // Configuration: 20 FPS, 80% box, 1:1 aspect ratio
+  const qrConfig = {
+    fps: 20,
+    qrbox: (viewWidth, viewHeight) => {
+      const edge = Math.floor(Math.min(viewWidth, viewHeight) * 0.82);
+      return { width: edge, height: edge };
+    },
+    aspectRatio: 1.0
+  };
+
+  // Try Camera Device Selection (handles rear vs front cleanly)
+  try {
+    availableCameraList = await Html5Qrcode.getCameras();
+    if (availableCameraList && availableCameraList.length > 0) {
+      // Find back/rear camera
+      let chosenCamId = availableCameraList[0].id;
+      for (let i = 0; i < availableCameraList.length; i++) {
+        const lbl = (availableCameraList[i].label || '').toLowerCase();
+        if (lbl.includes('back') || lbl.includes('rear') || lbl.includes('environment')) {
+          chosenCamId = availableCameraList[i].id;
+          activeCameraIndex = i;
+          break;
+        }
+      }
+
+      await html5QrScannerInstance.start(
+        chosenCamId,
+        qrConfig,
+        onQrScanSuccess,
+        (errMsg) => {}
+      );
+
+      onCameraActiveSuccess();
+      return;
+    }
+  } catch (errCamList) {
+    console.warn("getCameras() fallback to facingMode:", errCamList);
+  }
+
+  // Fallback: facingMode environment
+  try {
+    await html5QrScannerInstance.start(
+      { facingMode: currentFacingMode },
+      qrConfig,
+      onQrScanSuccess,
+      (errMsg) => {}
+    );
+    onCameraActiveSuccess();
+  } catch (errFacing) {
+    console.warn("FacingMode fallback failed, trying default camera:", errFacing);
+    try {
+      await html5QrScannerInstance.start(
+        {},
+        qrConfig,
+        onQrScanSuccess,
+        (errMsg) => {}
+      );
+      onCameraActiveSuccess();
+    } catch (errFinal) {
+      console.error("Camera failed completely:", errFinal);
+      if (laser) laser.style.display = 'none';
+      if (placeholder) placeholder.style.display = 'none';
+      showCameraNotice(errFinal.message || "Camera access was denied or is busy in another app.");
+    }
+  }
+}
+
+function onCameraActiveSuccess() {
+  const laser = document.getElementById('scannerLaser');
+  const placeholder = document.getElementById('qrReaderPlaceholder');
+  const statusText = document.getElementById('scannerStatusText');
+  const statusPill = document.getElementById('scannerStatusPill');
+  const alertEl = document.getElementById('scannerAlert');
+
+  if (laser) laser.style.display = 'block';
+  if (placeholder) placeholder.style.display = 'none';
+  if (alertEl) alertEl.classList.add('d-none');
+  if (statusText) statusText.innerText = 'Camera active · Align QR code inside frame';
+  if (statusPill) statusPill.style.color = '#10B981';
+}
+
+// Flip Camera (Front / Rear)
+async function toggleCameraSwitch() {
+  if (!html5QrScannerInstance || !html5QrScannerInstance.isScanning) return;
+  
+  if (availableCameraList && availableCameraList.length > 1) {
+    activeCameraIndex = (activeCameraIndex + 1) % availableCameraList.length;
+    const nextCamId = availableCameraList[activeCameraIndex].id;
+    await stopScannerEngine();
+    
+    html5QrScannerInstance = new Html5Qrcode("qrReader", {
+      formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ],
+      verbose: false
+    });
+    
+    const qrConfig = {
+      fps: 20,
+      qrbox: (w, h) => { const e = Math.floor(Math.min(w, h) * 0.82); return { width: e, height: e }; },
+      aspectRatio: 1.0
+    };
+    
+    await html5QrScannerInstance.start(nextCamId, qrConfig, onQrScanSuccess, () => {});
+    onCameraActiveSuccess();
+  } else {
+    // Toggle facing mode
+    currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment";
+    restartScannerEngine();
+  }
+}
+
+async function restartScannerEngine() {
+  await stopScannerEngine();
+  await initGlitchFreeScanner();
+}
+
+async function stopScannerEngine() {
+  if (html5QrScannerInstance) {
+    try {
+      if (html5QrScannerInstance.isScanning) {
+        await html5QrScannerInstance.stop();
+      }
+      html5QrScannerInstance.clear();
+    } catch(e) {}
+  }
+  const laser = document.getElementById('scannerLaser');
+  if (laser) laser.style.display = 'none';
+}
+
+function showCameraNotice(msg) {
+  const alertEl = document.getElementById('scannerAlert');
+  if (alertEl) {
+    alertEl.className = 'mt-3 alert alert-warning text-start d-block';
+    alertEl.innerHTML = `
+      <div class="fw-bold mb-1" style="color:#FFFFFF">
+        <i class="fa-solid fa-camera-slash me-1" style="color:var(--orange)"></i> Camera Not Displaying?
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
+        ${msg}
+      </div>
+      <div class="p-2 rounded text-center" style="background:rgba(255,165,0,0.12);font-size:12px;color:var(--orange-bright);border:1px solid rgba(255,165,0,0.3)">
+        <i class="fa-solid fa-bolt me-1"></i> Tap the yellow <strong>"Snap / Upload QR Photo"</strong> button above to take a photo of the counter QR code directly!
+      </div>
+    `;
+  }
+  const manualRow = document.getElementById('manualTokenRow');
+  if (manualRow) manualRow.classList.remove('d-none');
+}
+
+// ─────────────────────────────────────────────────────────────
+// INSTANT NATIVE CAMERA PHOTO UPLOAD & DECODE (100% RELIABLE)
+// ─────────────────────────────────────────────────────────────
+function handleQrPhotoUpload(input) {
+  if (!input.files || input.files.length === 0) return;
+  const file = input.files[0];
+  const alertEl = document.getElementById('scannerAlert');
+  if (alertEl) {
+    alertEl.className = 'mt-3 alert alert-info text-start d-block';
+    alertEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Reading QR code from photo...';
+  }
+
+  const tempScanner = new Html5Qrcode("qrReader", {
+    formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ],
+    verbose: false
+  });
+
+  tempScanner.scanFile(file, true)
+    .then(decodedText => {
+      if (alertEl) alertEl.className = 'mt-3 alert d-none text-start';
+      onQrScanSuccess(decodedText);
+    })
+    .catch(err => {
+      console.warn("Scan photo error:", err);
+      if (alertEl) {
+        alertEl.className = 'mt-3 alert alert-danger text-start d-block';
+        alertEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Could not read a clear QR code from this photo. Please hold camera steady and take a closer photo of the QR on screen.';
+      }
+    });
+}
+
+function closeQrScannerModal() {
+  stopScannerEngine();
+  if (scannerModalInstance) {
+    scannerModalInstance.hide();
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// SUCCESSFUL SCAN HANDLER
+// ─────────────────────────────────────────────────────────────
+function onQrScanSuccess(decodedText) {
+  if (isProcessingCheckin) return;
+  isProcessingCheckin = true;
+
+  // Clean raw token text (in case URL or whitespace was scanned)
+  decodedText = (decodedText || '').trim();
+  if (decodedText.includes('token=')) {
+    try {
+      const parsedUrl = new URL(decodedText);
+      decodedText = parsedUrl.searchParams.get('token') || decodedText;
+    } catch(e) {}
+  }
+
+  // Audio Feedback Chime
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch(e) {}
+
+  // Haptic feedback on mobile
+  if (navigator.vibrate) {
+    navigator.vibrate([70, 40, 70]);
+  }
+
+  // Visual success feedback on laser
+  const laser = document.getElementById('scannerLaser');
+  if (laser) {
+    laser.style.background = '#10B981';
+    laser.style.boxShadow = '0 0 20px #10B981';
+  }
+
+  const alertEl = document.getElementById('scannerAlert');
+  if (alertEl) {
+    alertEl.className = 'mt-3 alert alert-info text-start d-block';
+    alertEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> QR Code Recognized! Verifying attendance & geofence...';
+  }
+
+  // Pause scanner
+  if (html5QrScannerInstance && html5QrScannerInstance.isScanning) {
+    try { html5QrScannerInstance.pause(); } catch(e) {}
+  }
+
+  submitAttendancePayload(decodedText);
+}
+
+function submitManualToken() {
+  const input = document.getElementById('manualTokenInput');
+  const token = input ? input.value.trim() : '';
+  if (!token) {
+    alert("Please enter a session token.");
+    return;
+  }
+  isProcessingCheckin = true;
+  submitAttendancePayload(token);
+}
+
+function submitAttendancePayload(qrToken) {
+  const payload = {
+    token: qrToken,
+    latitude: userLatitude,
+    longitude: userLongitude
+  };
+
+  fetch("{{ url_for('member.verify_qr_checkin') }}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token() }}'
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(res => res.json().then(data => ({ status: res.status, body: data })))
+  .then(({ status, body }) => {
+    const alertEl = document.getElementById('scannerAlert');
+    if (status === 200 && body.success) {
+      closeQrScannerModal();
+
+      const displayPeriod = body.session_period ? (body.session_period + ' Workout Session') : (body.session_title || 'Workout Session');
+      document.getElementById('successSessionTitle').innerText = displayPeriod;
+      document.getElementById('successCheckInTime').innerText = body.check_in_time || 'Just Now';
+      document.getElementById('successDistance').innerHTML = `<i class="fa-solid fa-shield-halved me-1"></i> Pass: ${body.distance_meters}m from counter (<50m)`;
+      document.getElementById('successStreak').innerText = `🔥 ${body.streak} Day Streak`;
+
+      const successModalEl = document.getElementById('attendanceSuccessModal');
+      successModalInstance = new bootstrap.Modal(successModalEl);
+      successModalInstance.show();
+    } else {
+      isProcessingCheckin = false;
+      if (html5QrScannerInstance) {
+        try { html5QrScannerInstance.resume(); } catch(e) {}
+      }
+
+      if (alertEl) {
+        alertEl.className = 'mt-3 alert alert-danger text-start d-block';
+        if (body.error === 'geofence_exceeded') {
+          alertEl.innerHTML = `<strong><i class="fa-solid fa-ban me-1"></i> 50-Meter Radius Exceeded:</strong><br>${body.message}`;
+        } else if (body.error === 'already_checked_in_session') {
+          alertEl.className = 'mt-3 alert alert-warning text-start d-block';
+          alertEl.innerHTML = `<strong><i class="fa-solid fa-circle-check text-success me-1"></i> Already Checked In for ${body.session_period || ''} Session:</strong><br>${body.message}`;
+        } else if (body.error === 'no_active_session') {
+          alertEl.className = 'mt-3 alert alert-secondary text-start d-block';
+          alertEl.innerHTML = `<strong><i class="fa-solid fa-lock text-warning me-1"></i> Session Not Started:</strong><br>${body.message}`;
+        } else {
+          alertEl.innerHTML = `<strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Verification Error:</strong><br>${body.message || 'Check-in failed.'}`;
+        }
+      }
+    }
+  })
+  .catch(err => {
+    isProcessingCheckin = false;
+    if (html5QrScannerInstance) {
+      try { html5QrScannerInstance.resume(); } catch(e) {}
+    }
+    const alertEl = document.getElementById('scannerAlert');
+    if (alertEl) {
+      alertEl.className = 'mt-3 alert alert-danger text-start d-block';
+      alertEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Network error connecting to MuscleVault. Please check internet connection.`;
+    }
+  });
+}
+</script>

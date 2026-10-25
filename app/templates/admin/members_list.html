@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}All Members · MuscleVault{% endblock %}
+{% block page_title %}<i class="fa-solid fa-users" style="color:var(--orange)"></i> Member Roster{% endblock %}
+
+{% block content %}
+<!-- Full-Width Interactive Toolbar -->
+<div class="d-flex align-items-center justify-content-between mb-4 gap-3 flex-wrap">
+  <form method="GET" action="{{ url_for('admin.members_list') }}" class="d-flex gap-2 flex-wrap flex-grow-1">
+    <!-- Search Bar -->
+    <div class="search-bar" style="min-width:280px;flex:1">
+      <i class="fa-solid fa-magnifying-glass" style="color:var(--text-dim)"></i>
+      <input type="text" name="search" placeholder="Search by name, email, or ID..."
+             value="{{ search }}">
+    </div>
+
+    <!-- Risk filter -->
+    <select name="risk" class="admin-form-control" style="width:auto;padding:8px 14px">
+      <option value="">All Risk Tiers</option>
+      <option value="High" {% if risk_filter == 'High' %}selected{% endif %}>High Risk</option>
+      <option value="Medium" {% if risk_filter == 'Medium' %}selected{% endif %}>Medium Risk</option>
+      <option value="Low" {% if risk_filter == 'Low' %}selected{% endif %}>Low Risk</option>
+    </select>
+
+    <!-- Status filter -->
+    <select name="status" class="admin-form-control" style="width:auto;padding:8px 14px">
+      <option value="">All Statuses</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="at_risk" {% if status_filter == 'at_risk' %}selected{% endif %}>At Risk</option>
+      <option value="churned" {% if status_filter == 'churned' %}selected{% endif %}>Churned</option>
+    </select>
+
+    <button type="submit" class="btn-primary-custom" style="padding:8px 18px">
+      <i class="fa-solid fa-filter"></i> Apply
+    </button>
+    {% if search or risk_filter or status_filter %}
+    <a href="{{ url_for('admin.members_list') }}" class="btn-dark-custom" style="padding:8px 14px">
+      <i class="fa-solid fa-xmark"></i> Clear
+    </a>
+    {% endif %}
+  </form>
+
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.export_members') }}" class="btn-dark-custom"
+       title="Export full member roster to Excel">
+      <i class="fa-solid fa-file-excel" style="color:var(--orange-bright)"></i>
+      <span>Export Excel</span>
+    </a>
+    <a href="{{ url_for('admin.add_member') }}" class="btn-primary-custom">
+      <i class="fa-solid fa-user-plus"></i> Add Athlete
+    </a>
+  </div>
+</div>
+
+<!-- Table Card (Full Width) -->
+<div class="admin-card p-0">
+  {% if members_page.items %}
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Athlete</th>
+          <th>Plan</th>
+          <th>Tenure</th>
+          <th>Status</th>
+          <th>Risk Tier</th>
+          <th>Churn Prob.</th>
+          <th>Next Renewal</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in members_page.items %}
+        {% set pred = member.latest_prediction %}
+        <tr class="{% if pred and pred.risk_level == 'High' %}row-high{% elif pred and pred.risk_level == 'Medium' %}row-medium{% elif pred and pred.risk_level == 'Low' %}row-low{% endif %}">
+          <td style="color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:12px">MV-{{ '%04d'|format(member.id) }}</td>
+          <td>
+            <div style="font-weight:700;color:#FFFFFF">{{ member.user.name }}</div>
+            <div style="font-size:12px;color:var(--text-muted)">{{ member.user.email }}</div>
+          </td>
+          <td>
+            <span style="font-size:13px;color:var(--text-muted)">
+              {{ member.plan.name if member.plan else '—' }}
+            </span>
+          </td>
+          <td style="font-size:13px;color:var(--text-muted)">{{ member.tenure_months }} mos</td>
+          <td>
+            <span class="badge-status {{ member.status }}">
+              {% if member.status == 'active' %}<i class="fa-solid fa-circle" style="font-size:7px"></i> Active
+              {% elif member.status == 'at_risk' %}<i class="fa-solid fa-triangle-exclamation" style="font-size:9px"></i> At Risk
+              {% else %}<i class="fa-solid fa-xmark" style="font-size:9px"></i> Churned{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if pred %}
+            <span class="badge-risk {{ pred.risk_level|lower }}">{{ pred.risk_level }}</span>
+            {% else %}<span style="color:var(--text-dim);font-size:12px">No data</span>{% endif %}
+          </td>
+          <td>
+            {% if pred %}
+            <div style="min-width:100px">
+              <span style="font-size:13.5px;font-weight:700;color:{% if pred.risk_level == 'High' %}var(--risk-high){% elif pred.risk_level == 'Medium' %}var(--risk-medium){% else %}var(--risk-low){% endif %}">
+                {{ (pred.churn_probability * 100)|round(1) }}%
+              </span>
+            </div>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:12.5px;color:var(--text-muted)">
+            {{ member.renewal_date.strftime('%b %d, %Y') if member.renewal_date else '—' }}
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('admin.member_detail', member_id=member.id) }}"
+                 class="btn-dark-custom" style="padding:6px 11px;font-size:12px" title="Inspect Detail">
+                <i class="fa-solid fa-eye" style="color:var(--orange-bright)"></i>
+              </a>
+              <a href="{{ url_for('admin.edit_member', member_id=member.id) }}"
+                 class="btn-dark-custom" style="padding:6px 11px;font-size:12px" title="Edit Member">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </a>
+              <form action="{{ url_for('admin.delete_member', member_id=member.id) }}"
+                    method="post" onsubmit="return confirm('Remove {{ member.user.name }} from MuscleVault? This action cannot be reversed.')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-danger-custom" style="padding:6px 11px;font-size:12px" title="Delete">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if members_page.pages > 1 %}
+  <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-top:1px solid var(--border-subtle)">
+    <div style="font-size:12.5px;color:var(--text-muted)">
+      Showing page {{ members_page.page }} of {{ members_page.pages }} ({{ members_page.total }} total athletes)
+    </div>
+    <div class="d-flex gap-1">
+      <a class="btn-dark-custom {% if not members_page.has_prev %}disabled opacity-50{% endif %}"
+         style="padding:6px 12px;font-size:12px"
+         href="{{ url_for('admin.members_list', page=members_page.prev_num, search=search, risk=risk_filter, status=status_filter) if members_page.has_prev else '#' }}">
+        <i class="fa-solid fa-chevron-left"></i>
+      </a>
+      {% for p in members_page.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+        {% if p %}
+        <a class="{% if p == members_page.page %}btn-primary-custom{% else %}btn-dark-custom{% endif %}"
+           style="padding:6px 12px;font-size:12px;min-width:34px;text-align:center"
+           href="{{ url_for('admin.members_list', page=p, search=search, risk=risk_filter, status=status_filter) }}">{{ p }}</a>
+        {% else %}
+        <span class="px-2 text-muted">…</span>
+        {% endif %}
+      {% endfor %}
+      <a class="btn-dark-custom {% if not members_page.has_next %}disabled opacity-50{% endif %}"
+         style="padding:6px 12px;font-size:12px"
+         href="{{ url_for('admin.members_list', page=members_page.next_num, search=search, risk=risk_filter, status=status_filter) if members_page.has_next else '#' }}">
+        <i class="fa-solid fa-chevron-right"></i>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state py-5">
+    <div class="icon"><i class="fa-solid fa-users-slash"></i></div>
+    <div class="title">No athletes matched your criteria</div>
+    <div class="subtitle">Try clearing your filters or search term to view full roster.</div>
+    <a href="{{ url_for('admin.add_member') }}" class="btn-primary-custom mt-3">
+      <i class="fa-solid fa-user-plus"></i> Add New Athlete
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

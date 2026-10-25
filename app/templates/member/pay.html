@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Approve & Settle Invoice · MuscleVault{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <div class="d-flex align-items-center gap-2 mb-2" style="font-size:13px;color:var(--text-muted)">
+    <a href="{{ url_for('member.dashboard') }}" style="color:var(--text-muted)">Dashboard</a>
+    <span>/</span>
+    <a href="{{ url_for('member.transactions') }}" style="color:var(--text-muted)">Invoices</a>
+    <span>/</span>
+    <span style="color:var(--orange-bright)">Approve & Settle</span>
+  </div>
+  <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+    <i class="fa-solid fa-receipt me-2" style="color:var(--orange)"></i> Settle Membership Invoice
+  </h1>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Order Summary & Gym Details -->
+  <div class="col-lg-7">
+    <div class="member-card h-100 p-0 overflow-hidden">
+      <div style="background:var(--bg-card-subtle);border-bottom:1px solid var(--border-subtle);padding:22px 26px">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <span class="badge" style="background:var(--orange-gradient);color:#000;font-weight:800;font-size:11px;text-transform:uppercase;margin-bottom:6px">
+              Official Tax Invoice
+            </span>
+            <h4 class="fw-bold mb-0 text-white" style="font-family:'Outfit',sans-serif;font-size:20px">Membership Renewal</h4>
+          </div>
+          <div class="text-end">
+            <div class="small" style="color:var(--text-muted)">Invoice Ref</div>
+            <div class="fw-bold font-monospace" style="color:var(--orange-bright)">{{ payment.transaction_id or 'REQ-' ~ '%04d'|format(payment.id) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4">
+        <!-- Athlete & Gym Details -->
+        <div class="p-3 mb-4 rounded-3" style="background:var(--bg-input);border:1px solid var(--border-subtle)">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <div class="admin-form-label" style="font-size:11px;margin-bottom:4px">Billed To Athlete</div>
+              <div style="font-weight:700;color:#FFFFFF;font-size:15px">{{ member.user.name }}</div>
+              <div style="font-size:12px;color:var(--text-muted)">{{ member.user.email }}</div>
+              {% if member.phone %}<div style="font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">{{ member.phone }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6 text-sm-end">
+              <div class="admin-form-label" style="font-size:11px;margin-bottom:4px">Issued By</div>
+              <div style="font-weight:800;color:var(--orange-bright);font-size:15px">MUSCLEVAULT FITNESS</div>
+              <div style="font-size:12px;color:var(--text-muted)">Vault Tower, Sector 18, Cyber City 400001</div>
+              <div style="font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace">GSTIN: 27AABCM9876V1ZT</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subscription Plan Breakdown -->
+        <div class="admin-form-label mb-3">Itemized Assessment</div>
+        <div class="table-responsive mb-4">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="text-center">Validity</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div style="font-weight:700;color:#FFFFFF">{{ tier.name }}</div>
+                  <div style="font-size:12px;color:var(--text-muted)">Full Strength & Cardio Floor Access, Personal Locker, AI App</div>
+                </td>
+                <td class="text-center">
+                  <span class="badge" style="background:rgba(255,85,0,0.2);color:var(--orange-bright);font-weight:700">
+                    {{ tier.days }} Days
+                  </span>
+                </td>
+                <td class="text-end fw-bold text-white">
+                  &#8377;{{ "{:,.2f}".format(tier.price / 1.18) }}
+                </td>
+              </tr>
+              <tr>
+                <td colspan="2" style="font-size:12px;color:var(--text-muted)" class="text-end">CGST (9%) + SGST (9%) Tax Component</td>
+                <td class="text-end" style="font-size:12px;color:var(--text-muted)">&#8377;{{ "{:,.2f}".format(tier.price - (tier.price / 1.18)) }}</td>
+              </tr>
+              <tr style="background:var(--bg-card-subtle)">
+                <td colspan="2" style="font-weight:800;color:#FFFFFF;font-size:15px">Total Settlement Amount</td>
+                <td class="text-end fw-bold fs-5" style="color:var(--orange-bright)">&#8377;{{ "{:,.2f}".format(tier.price) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Validity Notice -->
+        <div class="p-3 rounded-3" style="background:rgba(255,85,0,0.08);border:1px solid rgba(255,85,0,0.3);display:flex;align-items:center;gap:12px">
+          <i class="fa-solid fa-circle-check" style="color:var(--orange);font-size:18px"></i>
+          <div style="font-size:13px;color:var(--text-main)">
+            Upon verification, your MuscleVault membership instantly activates with full amenities for <strong>{{ tier.days }} days</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Payment Method & Confirmation Form -->
+  <div class="col-lg-5">
+    <div class="member-card h-100 p-4 d-flex flex-column justify-content-between">
+      <form method="POST" action="{{ url_for('member.pay_bill', payment_id=payment.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <h5 class="fw-bold text-white mb-1" style="font-family:'Outfit',sans-serif">Select Settlement Gateway</h5>
+        <p style="color:var(--text-muted);font-size:13px;margin-bottom:18px">Choose preferred payment instrument:</p>
+
+        <!-- Payment Options -->
+        <div class="d-flex flex-column gap-3 mb-4">
+          <!-- UPI Option -->
+          <label class="p-3 rounded-3 border d-flex align-items-center gap-3 payment-select-option" style="cursor:pointer;background:var(--bg-input);border-color:var(--border-subtle)">
+            <input type="radio" name="payment_method" value="UPI" checked style="accent-color:var(--orange)">
+            <div class="flex-grow-1">
+              <div class="fw-bold text-white d-flex align-items-center gap-2">
+                <i class="fa-solid fa-qrcode" style="color:var(--orange-bright)"></i>
+                <span>UPI (Instant QR / PhonePe / GPay)</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted)">Zero transaction fee &bull; Instant activation</div>
+            </div>
+          </label>
+
+          <!-- Debit/Credit Card -->
+          <label class="p-3 rounded-3 border d-flex align-items-center gap-3 payment-select-option" style="cursor:pointer;background:var(--bg-input);border-color:var(--border-subtle)">
+            <input type="radio" name="payment_method" value="Card" style="accent-color:var(--orange)">
+            <div class="flex-grow-1">
+              <div class="fw-bold text-white d-flex align-items-center gap-2">
+                <i class="fa-solid fa-credit-card" style="color:var(--orange-bright)"></i>
+                <span>Credit / Debit Card (POS)</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted)">Visa, MasterCard, RuPay</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Total display -->
+        <div class="p-3 mb-4 rounded-3 text-center" style="background:var(--bg-card-subtle);border:1px dashed var(--border-card)">
+          <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Total Due Now</div>
+          <div style="font-size:32px;font-weight:900;color:var(--orange-bright);line-height:1.2;font-family:'Outfit',sans-serif">
+            &#8377;{{ "{:,.0f}".format(tier.price) }}
+          </div>
+          <div style="font-size:11.5px;color:var(--text-dim)">(Inclusive of 18% GST)</div>
+        </div>
+
+        <!-- Approve & Pay Button -->
+        <button type="submit" class="btn-primary-custom w-100 py-3" style="font-size:16px">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Confirm & Settle &#8377;{{ "{:,.0f}".format(tier.price) }}</span>
+        </button>
+      </form>
+
+      <div class="text-center mt-3">
+        <span style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px">
+          <i class="fa-solid fa-lock" style="color:var(--orange-bright)"></i> 256-Bit SSL Encrypted & MuscleVault Certified
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.payment-select-option:hover {
+  border-color: var(--orange) !important;
+  background: var(--bg-card-subtle) !important;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Renew Membership Pass · MuscleVault AI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <div class="d-flex align-items-center gap-2 mb-2" style="font-size:13px;color:var(--text-muted)">
+    <a href="{{ url_for('member.dashboard') }}" style="color:var(--text-muted)">Dashboard</a>
+    <span>/</span>
+    <span style="color:var(--orange-bright)">Membership Renewal</span>
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+        <i class="fa-solid fa-repeat me-2" style="color:var(--orange)"></i> Renew & Extend Membership
+      </h1>
+      <p style="font-size:13px;color:var(--text-muted);margin:4px 0 0">
+        Early renewal guarantees zero wasted days — your new pass automatically starts the moment your existing plan finishes.
+      </p>
+    </div>
+    <a href="{{ url_for('member.dashboard') }}" class="btn-dark-custom">
+      <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- Validity Banner -->
+<div class="admin-card mb-4" style="border:1px solid {% if is_active %}rgba(255,170,0,0.5){% else %}rgba(255,51,51,0.5){% endif %};background:linear-gradient(135deg, {% if is_active %}rgba(255,170,0,0.12), rgba(255,85,0,0.06){% else %}rgba(255,51,51,0.12), rgba(255,51,51,0.04){% endif %})">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width:48px;height:48px;background:{% if is_active %}rgba(255,170,0,0.2){% else %}rgba(255,51,51,0.2){% endif %};border-radius:12px;display:flex;align-items:center;justify-content:center;color:{% if is_active %}var(--orange-bright){% else %}var(--risk-high){% endif %};font-size:22px">
+        <i class="fa-solid {% if is_active %}fa-clock{% else %}fa-triangle-exclamation{% endif %}"></i>
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:800;color:#FFFFFF">
+          {% if is_active %}
+            Current Pass Active — {{ days_left }} Day{% if days_left != 1 %}s{% endif %} Remaining
+          {% else %}
+            Subscription Expired — Access Deactivated
+          {% endif %}
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px">
+          {% if is_active %}
+            Your current plan finishes on <strong style="color:#FFAA00">{{ member.renewal_date.strftime('%d %B %Y') }}</strong>.
+            Renewing now extends your membership <strong style="color:#00FF88">seamlessly from {{ member.renewal_date.strftime('%d %B %Y') }}</strong> without losing a single day!
+          {% else %}
+            Your pass expired on <strong>{{ member.renewal_date.strftime('%d %B %Y') if member.renewal_date else 'Past' }}</strong>.
+            Renewing today immediately restores your access and sets your new finish date starting from today!
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="badge" style="background:{% if is_active %}rgba(0,255,136,0.15){% else %}rgba(255,51,51,0.15){% endif %};color:{% if is_active %}#00FF88{% else %}#FF4444{% endif %};border:1px solid {% if is_active %}rgba(0,255,136,0.3){% else %}rgba(255,51,51,0.3){% endif %};padding:8px 14px;font-size:12px;font-weight:700">
+        <i class="fa-solid fa-circle-check me-1"></i> {% if is_active %}Active Protection{% else %}Deactivated{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+
+<form method="POST" action="{{ url_for('member.renew_membership') }}" id="renewForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+  <div class="row g-4">
+    <!-- Left Column: Choose Tier -->
+    <div class="col-lg-7">
+      <div class="member-card mb-4">
+        <div class="section-header mb-3">
+          <h4 class="section-title"><i class="fa-solid fa-cubes me-2 text-warning"></i> 1. Select Renewal Duration</h4>
+        </div>
+
+        <div class="row g-3">
+          <!-- 1 Month -->
+          <div class="col-12">
+            <label class="plan-option-card d-block p-3 rounded-3" style="cursor:pointer;border:2px solid var(--border-subtle);background:var(--bg-input);transition:all 0.2s" onclick="selectTier(1, 1500, 30, '1 Month Subscription')">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                  <input type="radio" name="months" value="1" id="tier1" class="form-check-input" style="accent-color:var(--orange-bright);width:18px;height:18px">
+                  <div>
+                    <div style="font-weight:800;font-size:16px;color:#FFFFFF">1 Month Subscription</div>
+                    <div style="font-size:12px;color:var(--text-muted)">Standard 30 Days Gym Access, Cardio & Machine Floor</div>
+                  </div>
+                </div>
+                <div class="text-end">
+                  <div style="font-size:18px;font-weight:900;color:var(--orange-bright)">&#8377;1,500</div>
+                  <div style="font-size:11px;color:var(--text-muted)">&#8377;50 / day</div>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <!-- 3 Months -->
+          <div class="col-12">
+            <label class="plan-option-card d-block p-3 rounded-3" style="cursor:pointer;border:2px solid var(--orange-bright);background:rgba(255,102,0,0.06);transition:all 0.2s" onclick="selectTier(3, 3500, 90, '3 Months Subscription')">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                  <input type="radio" name="months" value="3" id="tier3" checked class="form-check-input" style="accent-color:var(--orange-bright);width:18px;height:18px">
+                  <div>
+                    <div class="d-flex align-items-center gap-2">
+                      <span style="font-weight:800;font-size:16px;color:#FFFFFF">3 Months Subscription</span>
+                      <span class="badge" style="background:var(--orange-gradient);color:#000;font-size:10px;font-weight:800">MOST POPULAR</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-muted)">90 Days Full Access + Free Locker & Bi-weekly Body Composition Check</div>
+                  </div>
+                </div>
+                <div class="text-end">
+                  <div style="font-size:18px;font-weight:900;color:var(--orange-bright)">&#8377;3,500</div>
+                  <div style="font-size:11px;color:#00FF88;font-weight:700">Save &#8377;1,000</div>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <!-- 6 Months -->
+          <div class="col-12">
+            <label class="plan-option-card d-block p-3 rounded-3" style="cursor:pointer;border:2px solid var(--border-subtle);background:var(--bg-input);transition:all 0.2s" onclick="selectTier(6, 8500, 180, '6 Months Subscription')">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                  <input type="radio" name="months" value="6" id="tier6" class="form-check-input" style="accent-color:var(--orange-bright);width:18px;height:18px">
+                  <div>
+                    <div class="d-flex align-items-center gap-2">
+                      <span style="font-weight:800;font-size:16px;color:#FFFFFF">6 Months Subscription</span>
+                      <span class="badge" style="background:rgba(0,255,136,0.2);color:#00FF88;font-size:10px;font-weight:800;border:1px solid rgba(0,255,136,0.4)">BEST VALUE</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-muted)">180 Days Semi-Annual VIP Access + Dedicated Trainer Guidance</div>
+                  </div>
+                </div>
+                <div class="text-end">
+                  <div style="font-size:18px;font-weight:900;color:var(--orange-bright)">&#8377;8,500</div>
+                  <div style="font-size:11px;color:#00FF88;font-weight:700">Save &#8377;2,500</div>
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="member-card">
+        <div class="section-header mb-3">
+          <h4 class="section-title"><i class="fa-solid fa-credit-card me-2 text-warning"></i> 2. Choose Payment Method</h4>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <label class="p-3 rounded-3 d-block text-center" style="border:1px solid var(--border-subtle);background:var(--bg-input);cursor:pointer">
+              <input type="radio" name="payment_method" value="UPI" checked class="form-check-input mb-2" style="accent-color:var(--orange-bright)">
+              <div style="font-size:14px;font-weight:700;color:#FFFFFF"><i class="fa-solid fa-qrcode me-1 text-warning"></i> UPI / QR</div>
+              <div style="font-size:11px;color:var(--text-muted)">GPay, PhonePe, Paytm, QR</div>
+            </label>
+          </div>
+          <div class="col-sm-6">
+            <label class="p-3 rounded-3 d-block text-center" style="border:1px solid var(--border-subtle);background:var(--bg-input);cursor:pointer">
+              <input type="radio" name="payment_method" value="Card" class="form-check-input mb-2" style="accent-color:var(--orange-bright)">
+              <div style="font-size:14px;font-weight:700;color:#FFFFFF"><i class="fa-solid fa-credit-card me-1 text-warning"></i> Credit / Debit Card</div>
+              <div style="font-size:11px;color:var(--text-muted)">Visa, Mastercard, RuPay (POS)</div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Auto-Stretching Summary Card -->
+    <div class="col-lg-5">
+      <div class="member-card p-4" style="border:1px solid rgba(255,85,0,0.3);position:sticky;top:85px">
+        <div class="section-header mb-3">
+          <h4 class="section-title"><i class="fa-solid fa-calendar-check me-2 text-warning"></i> Extension Summary</h4>
+        </div>
+
+        <div class="p-3 mb-3 rounded-3" style="background:var(--bg-input);border:1px solid var(--border-subtle)">
+          <div class="small text-muted mb-1">Selected Membership Tier</div>
+          <div id="selectedTierTitle" style="font-size:16px;font-weight:800;color:#FFFFFF">3 Months Subscription</div>
+        </div>
+
+        <!-- Automatic Timeline Details -->
+        <div class="p-3 mb-4 rounded-3" style="background:rgba(255,102,0,0.06);border:1px dashed rgba(255,102,0,0.4)">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small" style="color:var(--text-muted)">Current Pass Ends:</span>
+            <span style="font-weight:700;color:#FFFFFF">{{ member.renewal_date.strftime('%d %b %Y') if member.renewal_date else 'Expired' }}</span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small" style="color:var(--text-muted)">New Pass Auto-Starts:</span>
+            <span id="autoStartDate" style="font-weight:800;color:#00FF88">
+              {{ base_date.strftime('%d %b %Y') }}
+            </span>
+          </div>
+
+          <div style="border-top:1px dashed rgba(255,102,0,0.3);margin:8px 0"></div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <span style="font-size:13.5px;font-weight:800;color:var(--orange-bright)">New Pass Valid Until:</span>
+            <span id="autoEndDate" style="font-size:16px;font-weight:900;color:var(--orange-bright)">
+              Loading...
+            </span>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:20px;line-height:1.5">
+          <i class="fa-solid fa-shield-halved text-warning me-1"></i>
+          <strong>Automatic Continuation Guarantee:</strong> Your new subscription duration will not overlap or replace your current active pass. It will automatically continue starting the exact day your current pass finishes.
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span style="color:var(--text-muted)">Base Membership:</span>
+          <span id="baseAmount" style="color:#FFFFFF;font-weight:700">&#8377;2,966.10</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span style="color:var(--text-muted)">GST (18% inclusive):</span>
+          <span id="gstAmount" style="color:var(--text-muted)">&#8377;533.90</span>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-4" style="background:var(--bg-input);border:1px solid var(--border-subtle)">
+          <span style="font-weight:800;color:#FFFFFF;font-size:16px">Total Amount</span>
+          <span id="totalAmount" style="font-size:22px;font-weight:900;color:var(--orange-bright)">&#8377;3,500</span>
+        </div>
+
+        <button type="submit" class="btn-primary-custom w-100 py-3 text-center" style="font-size:15px;font-weight:800;box-shadow:0 0 25px rgba(255,85,0,0.4)">
+          <i class="fa-solid fa-lock me-2"></i> Pay & Renew Membership
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+// Base date from server in ISO format (YYYY-MM-DD)
+const baseDateStr = "{{ base_date.strftime('%Y-%m-%d') }}";
+const baseDate = new Date(baseDateStr);
+
+let currentDurationDays = 90;
+
+function selectTier(months, price, days, title) {
+  currentDurationDays = days;
+  document.getElementById('tier' + months).checked = true;
+
+  // Update visually
+  document.querySelectorAll('.plan-option-card').forEach(card => {
+    card.style.borderColor = 'var(--border-subtle)';
+    card.style.background = 'var(--bg-input)';
+  });
+  const selectedCard = document.getElementById('tier' + months).closest('.plan-option-card');
+  selectedCard.style.borderColor = 'var(--orange-bright)';
+  selectedCard.style.background = 'rgba(255,102,0,0.08)';
+
+  document.getElementById('selectedTierTitle').textContent = title;
+
+  const basePrice = (price / 1.18).toFixed(2);
+  const gst = (price - (price / 1.18)).toFixed(2);
+
+  document.getElementById('baseAmount').textContent = '₹' + Number(basePrice).toLocaleString('en-IN', {minimumFractionDigits: 2});
+  document.getElementById('gstAmount').textContent = '₹' + Number(gst).toLocaleString('en-IN', {minimumFractionDigits: 2});
+  document.getElementById('totalAmount').textContent = '₹' + Number(price).toLocaleString('en-IN');
+
+  calculateEndDates();
+}
+
+function calculateEndDates() {
+  const endDate = new Date(baseDate);
+  endDate.setDate(endDate.getDate() + currentDurationDays);
+
+  const options = { day: '2-digit', month: 'short', year: 'numeric' };
+  document.getElementById('autoEndDate').textContent = endDate.toLocaleDateString('en-GB', options);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  selectTier(3, 3500, 90, '3 Months Subscription');
+});
+</script>
+{% endblock %}

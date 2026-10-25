@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Athlete Profile · MuscleVault{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+    <i class="fa-solid fa-circle-user me-2" style="color:var(--orange)"></i> Athlete Credentials & Profile
+  </h1>
+  <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">Manage your contact credentials and weekly attendance objectives.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Profile Summary Card -->
+  <div class="col-lg-4">
+    <div class="member-card text-center mb-4">
+      <div class="avatar" style="width:84px;height:84px;font-size:32px;font-weight:900;border:2px solid var(--orange);box-shadow:0 0 25px rgba(255,85,0,0.35);color:var(--orange-bright);margin:0 auto 16px">
+        {{ current_user.name[0].upper() }}
+      </div>
+      <h3 style="font-size:22px;font-weight:800;color:#FFFFFF;margin:0">{{ current_user.name }}</h3>
+      <p style="color:var(--text-muted);font-size:13px;margin:4px 0 16px">{{ current_user.email }}</p>
+      <span class="badge-status active" style="font-size:12.5px;padding:6px 16px">
+        <i class="fa-solid fa-circle" style="font-size:7px"></i> Active Athlete
+      </span>
+
+      <!-- Stats -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px">
+        <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:10px;padding:14px">
+          <div style="font-size:26px;font-weight:900;color:var(--orange-bright);font-family:'Outfit',sans-serif">{{ member.tenure_months }}</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Months</div>
+        </div>
+        <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:10px;padding:14px">
+          <div style="font-size:26px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">{{ member.attendance.count() }}</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Total Check-ins</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plan Card -->
+    {% if member.plan %}
+    <div class="member-card">
+      <div class="section-header">
+        <h4 class="section-title"><i class="fa-solid fa-id-card"></i> Membership Tier</h4>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:16px;background:var(--bg-card-subtle);
+                  border:1px solid rgba(255,85,0,0.3);border-radius:10px">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#FFFFFF">{{ member.plan.name }}</div>
+          <div style="font-size:12px;color:var(--text-muted)">{{ member.plan.duration_days }} days validity</div>
+        </div>
+        <div style="font-size:22px;font-weight:900;color:var(--orange-bright);font-family:'Outfit',sans-serif">
+          &#8377;{{ "{:,.0f}".format(member.plan.price) }}
+        </div>
+      </div>
+      {% if member.plan.description %}
+      <p style="font-size:13px;color:var(--text-muted);margin-top:12px;margin-bottom:0">{{ member.plan.description }}</p>
+      {% endif %}
+      {% if member.renewal_date %}
+      <div style="margin-top:14px;font-size:13px;color:var(--text-muted);border-top:1px solid var(--border-subtle);padding-top:10px">
+        Finish / Renewal: <strong style="color:#FFFFFF">{{ member.renewal_date.strftime('%B %d, %Y') }}</strong>
+        <span style="color:var(--orange-bright)">({{ member.days_remaining }} days)</span>
+      </div>
+      <a href="{{ url_for('member.renew_membership') }}" class="btn-dark-custom btn-sm w-100 mt-2 text-center" style="border-color:rgba(255,102,0,0.35);color:var(--orange-bright);display:block;padding:6px">
+        <i class="fa-solid fa-repeat me-1"></i> Renew / Extend Membership
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Edit Form -->
+  <div class="col-lg-8">
+    <div class="member-card mb-4">
+      <div class="section-header pb-2 mb-3" style="border-bottom:1px solid var(--border-subtle)">
+        <h3 class="section-title">
+          <i class="fa-solid fa-pen-to-square"></i> Modify Personal Details
+        </h3>
+      </div>
+
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Full Name</label>
+              {{ form.name(class_="admin-form-control") }}
+              {% for error in form.name.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Email Address (Locked)</label>
+              <input type="text" class="admin-form-control" value="{{ current_user.email }}" disabled
+                     style="opacity:0.7;cursor:not-allowed">
+              <div style="font-size:11px;color:var(--text-dim);margin-top:4px">Email verified with MuscleVault</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Phone Number</label>
+              {{ form.phone(class_="admin-form-control", placeholder="+91 98765 43210") }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="admin-form-group">
+              <label class="admin-form-label">
+                Weekly Target Velocity
+                <span style="color:var(--orange-bright)">({{ member.weekly_visit_goal }} visits/week)</span>
+              </label>
+              {{ form.weekly_visit_goal(class_="admin-form-control", min=1, max=14) }}
+              {% for error in form.weekly_visit_goal.errors %}
+                <div style="color:var(--risk-high);font-size:12px;margin-top:4px">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <button type="submit" class="btn-primary-custom" style="padding:10px 24px">
+            <i class="fa-solid fa-check"></i> Save Credentials
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Account Details Card -->
+    <div class="member-card">
+      <div class="section-header pb-2 mb-3" style="border-bottom:1px solid var(--border-subtle)">
+        <h3 class="section-title"><i class="fa-solid fa-vault"></i> Vault Account Records</h3>
+      </div>
+      <div style="display:grid;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
+          <span style="font-size:14px;color:var(--text-muted)">Member ID</span>
+          <span style="font-size:14px;font-weight:700;color:var(--orange-bright);font-family:'JetBrains Mono',monospace">MV-{{ '%04d'|format(member.id) }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
+          <span style="font-size:14px;color:var(--text-muted)">Enrolled Since</span>
+          <span style="font-size:14px;font-weight:600;color:#FFFFFF">{{ member.join_date.strftime('%B %d, %Y') }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
+          <span style="font-size:14px;color:var(--text-muted)">Tenure</span>
+          <span style="font-size:14px;font-weight:600;color:#FFFFFF">{{ member.tenure_months }} month{{ 's' if member.tenure_months != 1 }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:14px;color:var(--text-muted)">Pass Status</span>
+          <span class="badge-status {{ member.status }}">{{ member.status|replace('_',' ')|title }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
