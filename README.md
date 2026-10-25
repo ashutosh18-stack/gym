@@ -1,112 +1,113 @@
 # 🏋️ GymRetain AI (MuscleVault)
 
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Flask](https://img.shields.io/badge/Flask-3.0.0-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![scikit--learn](https://img.shields.io/badge/scikit--learn-1.4.0-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-XAMPP_Ready-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+
 **AI-Powered Gym Member Churn Prediction & Retention Management System**
 
-GymRetain AI is a full-stack gym management web application built with **Flask**, **SQLAlchemy**, **XAMPP MySQL**, **scikit-learn**, and modern dark-themed responsive UI. It automates attendance tracking using GPS-geofenced QR codes, uses Machine Learning to predict members at risk of quitting (churning), sends automated retention discount offers, generates personalized Indian diet plans, and issues GST-compliant PDF receipts.
+GymRetain AI is a full-stack, enterprise-grade gym management web application engineered with **Flask**, **SQLAlchemy**, **MySQL (XAMPP-ready)**, **scikit-learn Machine Learning**, and a dark-mode responsive UI. It tackles fitness center membership dropouts through real-time predictive AI, automates attendance via anti-proxy GPS-geofenced QR codes, provides customized Indian nutritional meal planning, and streamlines gym accounting with automated GST-compliant PDF receipts and Excel reports.
 
 ---
 
-## ⚡ Quick Start: How to Setup & Run on Another PC
+## 📑 Table of Contents
 
-### Method 1: Automated 1-Click Setup (Recommended for Windows)
+- [⚡ Quick Start: 1-Click Setup (Windows)](#-quick-start-1-click-setup-windows)
+- [🛠️ Manual Step-by-Step Installation (Win / Mac / Linux)](#️-manual-step-by-step-installation-win--mac--linux)
+- [🔐 Default Login Credentials](#-default-login-credentials)
+- [⚙️ Complete Environment Configuration (.env)](#️-complete-environment-configuration-env)
+- [✨ Core Features & System Capabilities](#-core-features--system-capabilities)
+  - [1. 🤖 AI Churn Prediction Engine](#1--ai-churn-prediction-engine)
+  - [2. 📍 Geofenced Anti-Cheating QR Attendance](#2--geofenced-anti-cheating-qr-attendance)
+  - [3. 🥗 Personalized Indian Diet & Macro Planner](#3--personalized-indian-diet--macro-planner)
+  - [4. 💳 GST Billing, PDF Invoices & Excel Reports](#4--gst-billing-pdf-invoices--excel-reports)
+  - [5. 👤 Member Self-Service Dashboard](#5--member-self-service-dashboard)
+- [🗂️ Project Directory Structure](#️-project-directory-structure)
+- [🧠 Machine Learning Pipeline Architecture](#-machine-learning-pipeline-architecture)
+- [📊 System Architecture & Diagrams](#-system-architecture--diagrams)
+- [🔧 Troubleshooting & FAQ](#-troubleshooting--faq)
+- [📄 License](#-license)
 
-If you have copied or cloned this folder to a new computer:
+---
+
+## ⚡ Quick Start: 1-Click Setup (Windows)
+
+If you are running on Windows with **XAMPP**:
 
 1. **Start XAMPP**:
    - Open **XAMPP Control Panel**.
-   - Click **Start** next to **MySQL** (ensure it shows port `3306`).
-2. **Double-click `setup.bat`**:
-   - Simply double-click [setup.bat](file:///f:/ashutosh_projects/clothing%20brand/aigym/gymretain_ai/setup.bat) in the project root folder.
-   - It will automatically:
-     - Detect Python 3.11+.
-     - Create `.env` file pre-configured for XAMPP.
-     - Create a Python virtual environment (`venv`).
-     - Install all required packages from `requirements.txt`.
-     - Connect to XAMPP MySQL, create `gymretain_db`, and import all tables + demo data from `gymretain_db.sql`.
-     - Verify and initialize the Random Forest AI model.
-     - Launch the application on `http://localhost:5000`.
+   - Click **Start** next to **MySQL** (make sure port `3306` is green).
+2. **Double-Click `setup.bat`**:
+   - Simply double-click [setup.bat](setup.bat) in the project root folder.
+   - The installer will automatically:
+     - Check your Python 3.11+ environment.
+     - Prepare `.env` with pre-configured settings.
+     - Build a virtual environment (`venv`).
+     - Install all packages from `requirements.txt`.
+     - Create `gymretain_db` in MySQL and import full schema & seed data from `gymretain_db.sql`.
+     - Initialize the Random Forest ML model and scaler.
+     - Launch the platform on `http://localhost:5000`.
 
-To start the app anytime later, just double-click **`start.bat`**!
+> **Tip**: After the initial setup, simply double-click **`start.bat`** anytime to launch the server!
 
 ---
 
-### Method 2: Manual Step-by-Step Setup (Windows / macOS / Linux)
+## 🛠️ Manual Step-by-Step Installation (Win / Mac / Linux)
 
-Follow these exact steps if you prefer setting up manually or if you are on Mac/Linux:
+### Step 1: System Prerequisites
+- **Python 3.11+**: [python.org/downloads](https://www.python.org/downloads/) *(Remember to check "Add Python to PATH" on Windows)*.
+- **MySQL / XAMPP**: [apachefriends.org](https://www.apachefriends.org/) *(Ensure MySQL service is running on port 3306)*.
+- **Git**: [git-scm.com](https://git-scm.com/)
 
-#### Step 1: Prerequisites
-- **Python 3.11 or higher**: Download from [python.org](https://www.python.org/downloads/) *(Ensure "Add Python to PATH" is checked during install)*.
-- **XAMPP**: Download from [apachefriends.org](https://www.apachefriends.org/) and start the MySQL module.
-
-#### Step 2: Open Terminal / PowerShell
-Navigate into the project root directory:
+### Step 2: Clone & Navigate to Repository
 ```bash
-cd gymretain_ai
+git clone https://github.com/ashutosh18-stack/gym.git
+cd gym
 ```
 
-#### Step 3: Create & Activate Virtual Environment
+### Step 3: Create & Activate Virtual Environment
 ```bash
-# Windows
+# Windows (Command Prompt / PowerShell)
 python -m venv venv
 venv\Scripts\activate
 
-# Mac / Linux
+# macOS / Linux
 python3 -m venv venv
 source venv/bin/activate
 ```
 
-#### Step 4: Install Dependencies
+### Step 4: Install Dependencies
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-#### Step 5: Configure Environment Variables
-Copy the example environment file:
+### Step 5: Configure Environment Variables
+Copy [.env.example](.env.example) to `.env` (or use the pre-configured [.env](.env) included in the repo):
 ```bash
 # Windows
 copy .env.example .env
 
-# Mac / Linux
+# macOS / Linux
 cp .env.example .env
 ```
 
-Verify that `.env` contains your MySQL credentials:
+Verify your database credentials in `.env`:
 ```env
-SECRET_KEY=musclevault-ai-super-secret-key-2024-change-in-production
 DATABASE_URL=mysql+pymysql://root:@localhost:3306/gymretain_db
-
-FLASK_APP=run.py
-FLASK_ENV=development
-FLASK_DEBUG=1
-
-# MuscleVault Gym Branding & Settings
-GYM_NAME=MUSCLEVAULT FITNESS
-GYM_TAGLINE=Elite Strength, Conditioning & AI Retention Intelligence
-GYM_ADDRESS=Vault Tower, Prime Sector 18, Cyber City 400001
-GYM_PHONE=+91 98765 43210
-GYM_EMAIL=contact@musclevault.fit
-GYM_GSTIN=27AABCM9876V1ZT
 ```
-*(Note: Default XAMPP MySQL has username `root` and NO password).*
+*(Default XAMPP uses user `root` with an empty password).*
 
-#### Step 6: Setup Database & Initial Data
-You have two easy ways to set up the database in XAMPP:
-
-**Option A (Automated Python Script - Recommended):**
+### Step 6: Initialize Database & ML Weights
+Run the automated database and model setup script:
 ```bash
 python setup_database.py
 ```
-This automatically connects to XAMPP, creates `gymretain_db`, loads `gymretain_db.sql`, sets up the default Admin account, and verifies the ML models.
+*Alternatively, you can manually import [gymretain_db.sql](gymretain_db.sql) via phpMyAdmin (`http://localhost/phpmyadmin`).*
 
-**Option B (Via phpMyAdmin Web Interface):**
-1. Open your browser and go to `http://localhost/phpmyadmin`.
-2. Click **New** on the left sidebar, name the database `gymretain_db`, and select collation `utf8mb4_unicode_ci`.
-3. Click the **Import** tab at the top.
-4. Click **Choose File** and select `gymretain_db.sql` from the project folder.
-5. Click **Import** at the bottom.
-
-#### Step 7: Run the Application
+### Step 7: Launch Application
 ```bash
 python run.py
 ```
@@ -116,36 +117,78 @@ Open your browser and visit: **[http://localhost:5000](http://localhost:5000)**
 
 ## 🔐 Default Login Credentials
 
-| Role | Email | Password | Access Capabilities |
-|---|---|---|---|
-| **Admin** | `admin@gymretain.ai` | `admin123` | Master KPI Dashboard, Churn Risk Alerts, Geofenced QR Kiosk, Financial Audits, Excel/PDF Exports, Member CRUD |
-| **Demo Member** | `alex.j@email.com` | `member123` | Member Dashboard, Mobile QR Scanner, Attendance Calendar, Indian Diet Plan, Online Renewal Checkout |
+The database comes pre-seeded with full operational test accounts:
 
-*(You can also register a new member anytime at `http://localhost:5000/auth/register`)*
+| Portal | Email | Password | Role & Permissions |
+|:---|:---|:---|:---|
+| **Gym Admin / Manager** | `admin@gymretain.ai` | `admin123` | Complete Master Dashboard, AI Churn Risk Matrix, GPS QR Kiosk, Financial Audits, Excel/PDF exports, Member Management |
+| **Demo Active Member** | `alex.j@email.com` | `member123` | Member Portal, GPS QR Scanner, Attendance Calendar, Indian Diet Generator, Invoices & Online Plan Renewal |
+| **New Member Registration** | Self-Service | User Created | Visit `http://localhost:5000/auth/register` to register any new member |
 
 ---
 
-## ✨ Core Features & Highlights
+## ⚙️ Complete Environment Configuration (.env)
 
-### 1. 🤖 AI-Powered Member Churn Prediction
-- **Algorithm**: scikit-learn `RandomForestClassifier` trained on 700+ behavioral gym attendance patterns.
-- **Real-Time Prediction Engine**: Analyzes days since last visit, 4-week visit trend drop-off, subscription tenure, missed payments, and visit goal percentage.
-- **Explainable AI**: Assigns a **0–100% Churn Probability** and generates human-readable reasons (e.g., *"Zero check-ins in last 14 days"*, *"Visit frequency dropped by 65%"*).
-- **One-Click Retention**: Admins can issue discount vouchers (10%, 15%, 20% OFF) directly to at-risk members before they quit.
+The application reads configuration parameters from `.env`. Below is the complete parameter dictionary:
 
-### 2. 📍 Anti-Cheating Geofenced QR Code Attendance
-- **Rotating Session QR Codes**: Front-desk Kiosk screen dynamically generates secure QR tokens for Morning, Afternoon, and Evening workouts.
-- **GPS Distance Validation**: Member's phone camera scans the QR code; the app calculates the distance between the phone GPS and the gym coordinates using the **Haversine formula**. If distance > 50 meters, check-in is rejected!
+| Key | Default Value | Description |
+|:---|:---|:---|
+| `SECRET_KEY` | `musclevault-ai-super-secret-key-2024` | Cryptographic secret for session tokens, CSRF protection, and signed cookies. |
+| `DATABASE_URL` | `mysql+pymysql://root:@localhost:3306/gymretain_db` | SQLAlchemy connection URI for XAMPP MySQL database. |
+| `FLASK_APP` | `run.py` | Flask entry point file. |
+| `FLASK_ENV` | `development` | Flask runtime environment (`development` or `production`). |
+| `FLASK_DEBUG` | `1` | Enables live debug mode and auto-reload (`1` for true, `0` for false). |
+| `PORT` | `5000` | Local web server listening port. |
+| `GYM_NAME` | `MUSCLEVAULT FITNESS` | Gym business name displayed in navigation, headers, and invoices. |
+| `GYM_TAGLINE` | `Elite Strength, Conditioning & AI Retention Intelligence` | Gym brand subtitle. |
+| `GYM_ADDRESS` | `Vault Tower, Prime Sector 18, Cyber City 400001` | Physical gym location rendered on official GST tax invoices. |
+| `GYM_PHONE` | `+91 98765 43210` | Business contact phone number. |
+| `GYM_EMAIL` | `contact@musclevault.fit` | Official support and invoice sender email. |
+| `GYM_GSTIN` | `27AABCM9876V1ZT` | Government GST Tax Identification Number for invoices. |
+| `MAIL_SERVER` | `smtp.gmail.com` | SMTP host for email dispatch *(optional)*. |
+| `MAIL_PORT` | `587` | SMTP port (TLS). |
+| `MAIL_USE_TLS` | `True` | TLS encryption toggle for SMTP. |
+| `MAIL_USERNAME` | `contact@musclevault.fit` | SMTP sender mailbox username *(optional)*. |
+| `MAIL_PASSWORD` | `your-app-password` | SMTP application password *(optional)*. |
 
-### 3. 🥗 Personalized Indian Diet & Nutrition Planner
-- Calculates exact **BMR**, **TDEE**, and macro splits (Protein, Carbs, Fats, Water intake) based on age, gender, height, weight, activity level, and goal (Weight Loss, Muscle Gain, Maintenance).
-- Generates realistic Indian meal plans for **Vegetarian**, **Non-Vegetarian**, **Eggetarian**, and **Vegan** diets (Paneer bhurji, Soya chunks, Dal tadka, Roti, Chicken breast, Brown rice, Sprouts salad).
-- One-click **PDF Diet Chart Export**.
+---
 
-### 4. 💳 Billing, Receipts & Reports
-- Automated 15-day early renewal reminders.
-- **GST Tax Invoice Generator**: Clean PDF receipt download with Gym Logo, Member Name, GSTIN, and transaction details.
-- **Excel Exporter**: Instant `.xlsx` download of active members, revenue reports, and attendance records.
+## ✨ Core Features & System Capabilities
+
+### 1. 🤖 AI Churn Prediction Engine
+- **Predictive Architecture**: Trained `RandomForestClassifier` scoring member activity indicators (days since last workout, 4-week trend drop-off rate, attendance goal adherence, subscription longevity, payment consistency).
+- **Dynamic Risk Categorization**:
+  - 🟢 **Low Risk (0 - 35%)**: Consistent attendance, high engagement.
+  - 🟡 **Medium Risk (36 - 65%)**: Gradual attendance drop, missing 1-2 consecutive weeks.
+  - 🔴 **High Risk (66 - 100%)**: Critical drop, zero check-ins in past 14+ days.
+- **Explainable AI Reasoning**: Highlights human-readable causes for every prediction (e.g., *"Attended 0 sessions in the past 14 days"*, *"Visit frequency declined by 70% vs last month"*).
+- **Proactive Retention Action**: Admins can issue personalized discount incentives (10%, 15%, 20% OFF) to the member's portal with 1 click before they drop out.
+
+### 2. 📍 Geofenced Anti-Cheating QR Attendance
+- **Rotating Kiosk Display**: Front-desk Kiosk screen dynamically regenerates cryptographically signed QR codes for Morning, Afternoon, and Evening sessions.
+- **Anti-Proxy GPS Validation**: Member scans the kiosk QR via the mobile scanner. The browser retrieves high-accuracy GPS coordinates and validates the distance to the gym using the **Haversine formula**. If distance > 50 meters, the check-in is blocked.
+- **Duplicate Prevention**: Limits check-ins to one valid session entry per gym slot per day.
+
+### 3. 🥗 Personalized Indian Diet & Macro Planner
+- **Scientifically Grounded**: Computes Basal Metabolic Rate (BMR) via the **Mifflin-St Jeor equation** and Total Daily Energy Expenditure (TDEE).
+- **Goal Specific**: Formulates customized caloric targets and macro distributions for **Weight Loss**, **Muscle Gain**, and **Maintenance**.
+- **Authentic Indian Diets**: Supports 4 distinct dietary preferences:
+  - 🟢 Vegetarian (Paneer, Dal tadka, Curd, Sprouts, Oats, Roti, Brown rice)
+  - 🍗 Non-Vegetarian (Boiled eggs, Grilled chicken breast, Fish curry, Brown rice)
+  - 🥚 Eggetarian (Egg white bhurji, Whole eggs, Lentil soup, Peanut butter toast)
+  - 🌿 Vegan (Tofu scramble, Soya chunks curry, Chickpeas, Quinoa, Mixed seeds)
+- **PDF Export**: Generates a branded, printable PDF diet chart for members.
+
+### 4. 💳 GST Billing, PDF Invoices & Excel Reports
+- **Tax-Compliant Invoices**: Auto-generates GST tax invoices featuring Gym logo, GSTIN, HSN codes, SAC fees, and transaction breakdowns.
+- **Excel Data Exporter**: Instant single-click `.xlsx` export of active member directories, financial revenues, and attendance logs.
+- **Membership Expiry Tracker**: Flags memberships expiring in < 15 days with renewal alerts.
+
+### 5. 👤 Member Self-Service Dashboard
+- **Mobile QR Scanner**: Native in-browser camera scanning using HTML5 QR library.
+- **Attendance History Calendar**: Visual log of workout consistency.
+- **Online Plan Upgrades**: Instant renewal checkout with applied retention vouchers.
+- **Digital Receipts**: One-click download of all historical payment receipts in PDF.
 
 ---
 
@@ -153,66 +196,154 @@ Open your browser and visit: **[http://localhost:5000](http://localhost:5000)**
 
 ```
 gymretain_ai/
-├── app/
-│   ├── __init__.py            # Flask app factory (create_app)
-│   ├── config.py              # Environment configuration classes
-│   ├── extensions.py          # SQLAlchemy, LoginManager, CSRFProtect
-│   ├── models.py              # Unified database models (User, Plans, Attendance, Payments)
-│   ├── admin/                 # Gym Admin panel controllers & forms
-│   ├── member/                # Member self-service portal & QR scanner
-│   ├── auth/                  # Authentication (Login, Register, Logout)
-│   ├── ml/                    # Machine Learning brain
-│   │   ├── generate_dataset.py# Synthetic dataset generator
-│   │   ├── train_model.py     # Model training script
-│   │   ├── predict.py         # Real-time churn inference engine
-│   │   ├── model.pkl          # Serialized Random Forest weights
-│   │   ├── scaler.pkl         # Feature standardizer
-│   │   └── data/              # CSV training dataset
-│   ├── services/              # Diet calculation, PDF invoicing, Excel export
-│   ├── utils/                 # Geofence math, MySQL connection checks
-│   ├── templates/             # Jinja2 HTML templates (Dark Gym Theme)
-│   └── static/                # CSS styling, Chart.js, QR camera scripts
-├── docs/                      # DFD Level 0, Level 1, ERD architecture diagrams
-├── .env                       # Active environment variables
-├── .env.example               # Template environment configuration
-├── create_tables.py           # Database and table creation script
-├── gymretain_db.sql           # Full SQL dump with sample members & history
-├── requirements.txt           # Python package dependencies
-├── run.py                     # Main Flask server entry point
-├── setup_database.py          # Automated database importer & validator
-├── setup.bat                  # One-click Windows installer
-├── start.bat                  # Windows server launcher
-└── README.md                  # Comprehensive manual & guide
+├── app/                               # Main application package
+│   ├── __init__.py                    # Flask application factory (create_app)
+│   ├── config.py                      # Multi-environment configuration classes
+│   ├── extensions.py                  # SQLAlchemy, LoginManager, CSRFProtect
+│   ├── models.py                      # Database models (User, Plan, Attendance, Payment)
+│   ├── admin/                         # Admin panel blueprints, forms & routes
+│   │   ├── forms.py
+│   │   ├── routes.py
+│   │   └── __init__.py
+│   ├── auth/                          # Authentication blueprints & controllers
+│   │   ├── forms.py
+│   │   ├── routes.py
+│   │   └── __init__.py
+│   ├── member/                        # Member portal blueprints & actions
+│   │   ├── forms.py
+│   │   ├── routes.py
+│   │   └── __init__.py
+│   ├── ml/                            # Machine Learning engine
+│   │   ├── generate_dataset.py        # Synthetic training data generator
+│   │   ├── train_model.py             # Scikit-learn Random Forest training pipeline
+│   │   ├── predict.py                 # Real-time churn inference & reasoning engine
+│   │   ├── model.pkl                  # Serialized trained model weights
+│   │   ├── scaler.pkl                 # Feature standardizer
+│   │   └── data/
+│   │       └── synthetic_gym_data.csv # 700+ behavioral sample records
+│   ├── services/                      # Business logic modules
+│   │   ├── diet_service.py            # BMR, TDEE & macro calculations
+│   │   ├── pdf_diet_service.py        # Diet plan PDF generation
+│   │   ├── pdf_service.py             # GST invoice PDF generation
+│   │   └── excel_service.py           # Excel (.xlsx) report generation
+│   ├── utils/                         # Utilities & helpers
+│   │   ├── attendance.py              # Attendance logic & session slots
+│   │   ├── geofence.py                # Haversine distance GPS validation
+│   │   └── db_check.py                # Database health & connection checks
+│   ├── static/                        # Static assets
+│   │   ├── css/style.css              # Custom responsive dark-theme stylesheet
+│   │   ├── js/charts.js               # Chart.js analytics logic
+│   │   ├── js/qrcode.min.js           # Kiosk QR generator
+│   │   ├── js/html5-qrcode.min.js     # Browser camera QR scanner
+│   │   └── img/                       # Brand logos & model importance charts
+│   └── templates/                     # Jinja2 HTML templates
+│       ├── base.html                  # Master layout with sidebar & navigation
+│       ├── admin/                     # Admin views (dashboard, members, analytics, kiosk)
+│       ├── member/                    # Member views (portal, scanner, diet, payments)
+│       ├── auth/                      # Login & registration views
+│       └── errors/                    # Error pages (403, 404, 500, db offline)
+├── docs/                              # Project documentation & diagrams
+│   └── diagrams/                      # DFD Context, DFD Detailed & ERD diagrams
+├── migrations/                        # Alembic database migration environment
+├── .env                               # Active environment configuration
+├── .env.example                       # Environment variable template
+├── .gitignore                         # Git exclusion rules
+├── create_tables.py                   # Direct SQLAlchemy table creation script
+├── gymretain_db.sql                   # Complete SQL database dump (schema + seed data)
+├── requirements.txt                   # Production Python package dependencies
+├── run.py                             # WSGI / Flask local development entry point
+├── setup_database.py                  # Automated MySQL database & model initializer
+├── setup.bat                          # One-click Windows setup batch script
+├── start.bat                          # One-click Windows application launcher
+├── GymRetain_AI_Complete_Project_Guide.pdf # In-depth project documentation manual
+└── README.md                          # Comprehensive project documentation
 ```
 
 ---
 
-## 🔧 Troubleshooting Guide
+## 🧠 Machine Learning Pipeline Architecture
 
-### 1. `COULD NOT CONNECT TO MYSQL SERVER (PORT 3306)`
-- **Cause**: XAMPP MySQL is turned off or blocked.
-- **Solution**: Open XAMPP Control Panel and click **Start** next to MySQL. If port 3306 is occupied by standard Windows MySQL service (`MySQL80`), either stop the service in `services.msc` or update port to match in `.env`.
+The churn prediction pipeline operates on five primary behavioral features:
+
+```
+[Attendance Logs] + [Member Profiles] + [Payment History]
+                      │
+                      ▼
+┌────────────────────────────────────────────────────────┐
+│ Feature Extraction Pipeline (app/ml/predict.py)         │
+│  1. days_since_last_visit  (Continuous integer)        │
+│  2. visits_last_30_days    (Continuous integer)        │
+│  3. visit_trend_ratio      (Recent 2 wks vs prior 2 wks)│
+│  4. membership_tenure_days (Total duration as member)   │
+│  5. goal_attendance_ratio  (Actual vs Target workouts) │
+└──────────────────────────┬─────────────────────────────┘
+                           │
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│ StandardScaler Normalization (scaler.pkl)               │
+└──────────────────────────┬─────────────────────────────┘
+                           │
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│ RandomForestClassifier Ensemble (model.pkl)            │
+│  • n_estimators = 120                                  │
+│  • max_depth = 8                                       │
+│  • Output: [P(Active), P(Churn)]                       │
+└──────────────────────────┬─────────────────────────────┘
+                           │
+                           ▼
+┌────────────────────────────────────────────────────────┐
+│ Churn Probability (%) & Explainable Reason Generator   │
+└────────────────────────────────────────────────────────┘
+```
+
+To re-train the model on fresh data anytime:
+```bash
+python app/ml/train_model.py
+```
+
+---
+
+## 📊 System Architecture & Diagrams
+
+Comprehensive architectural diagrams are included in the [docs/diagrams/](docs/diagrams/) directory:
+
+- **DFD Level 0 (Context Diagram)**: [`docs/diagrams/dfd_level0_context.png`](docs/diagrams/dfd_level0_context.png) — High-level boundary diagram showing interactions between Admin, Member, GPS Location Services, and the Core Platform.
+- **DFD Level 1 (Detailed Data Flow)**: [`docs/diagrams/dfd_level1_detailed.png`](docs/diagrams/dfd_level1_detailed.png) — Sub-system data flows covering Attendance processing, Churn inference, Diet generation, and Invoicing.
+- **Entity Relationship Diagram (ERD)**: [`docs/diagrams/erd_database_model.png`](docs/diagrams/erd_database_model.png) — Relational schema mapping Users, Membership Plans, Attendance Records, Diet Plans, Payments, and Discount Offers.
+- **Master Composite Chart**: [`docs/diagrams/gymretain_ai_master_dfd_erd.png`](docs/diagrams/gymretain_ai_master_dfd_erd.png) — Unified architectural poster.
+
+---
+
+## 🔧 Troubleshooting & FAQ
+
+### 1. `Can't connect to MySQL server on 'localhost:3306'`
+- **Cause**: MySQL service in XAMPP is stopped or another service is occupying port 3306.
+- **Solution**: 
+  1. Open XAMPP Control Panel and verify MySQL is running.
+  2. If port 3306 conflicts with an existing Windows MySQL service, stop `MySQL80` in `services.msc` or change the port in `.env` (e.g. `localhost:3307`).
 
 ### 2. `Access denied for user 'root'@'localhost'`
-- **Cause**: Your MySQL root user has a password set.
-- **Solution**: Open `.env` and update `DATABASE_URL` with your password:
+- **Cause**: Your local MySQL `root` user has a password set.
+- **Solution**: Open [.env](.env) and update the `DATABASE_URL` line:
   ```env
   DATABASE_URL=mysql+pymysql://root:YOUR_PASSWORD@localhost:3306/gymretain_db
   ```
 
-### 3. `'python' is not recognized as an internal or external command`
-- **Cause**: Python was installed without checking "Add Python to PATH".
-- **Solution**: Re-run the Python installer, select **Modify**, and make sure **Add Python to environment variables** is enabled.
+### 3. QR Camera Scanner says "NotAllowedError" or "Camera access denied"
+- **Cause**: Modern web browsers require either `localhost` or an `HTTPS` connection to grant access to the device camera.
+- **Solution**: Ensure you are accessing the app via `http://localhost:5000` (or `http://127.0.0.1:5000`), and allow camera permissions in browser site settings when prompted.
 
 ### 4. `Port 5000 is already in use`
-- **Cause**: Another program (or earlier instance of Python) is using port 5000.
-- **Solution**: In PowerShell, run:
+- **Cause**: A previous Python process is still bound to port 5000.
+- **Solution**: In PowerShell, terminate existing Python tasks:
   ```powershell
-  Get-Process -Name python | Stop-Process -Force
+  Get-Process -Name python -ErrorAction SilentlyContinue | Stop-Process -Force
   ```
-  Then restart with `python run.py`.
+  Then launch again with `python run.py`.
 
 ---
 
 ## 📄 License
-This project is licensed under the MIT License — free for educational, personal, and commercial fitness deployments.
+
+This software is released under the **MIT License**. You are free to use, modify, and distribute this codebase for academic, commercial, or personal fitness center applications.

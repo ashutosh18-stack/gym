@@ -33,10 +33,10 @@ env.bak/
 venv.bak/
 
 # Environment Variables & Secrets
-.env
+# Note: .env and .env.example are tracked for easy 1-click execution
 .env.local
 .env.*.local
-!.env.example
+
 
 # Flask
 instance/
