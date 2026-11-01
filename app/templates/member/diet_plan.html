@@ -138,7 +138,7 @@
         </div>
 
         <!-- Activity Level -->
-        <div class="admin-form-group mb-4">
+        <div class="admin-form-group mb-3">
           <label class="admin-form-label">Training Activity Level</label>
           <select name="activity_level" class="admin-form-control">
             <option value="sedentary" {% if diet_plan and diet_plan.activity_level == 'sedentary' %}selected{% endif %}>
@@ -154,6 +154,71 @@
               High Intensity 6–7 Days (1.725x)
             </option>
           </select>
+        </div>
+
+        <!-- Food Allergies & Intolerance Symptoms Engine -->
+        {% set member_allergies = (member.allergies or '').split(',') if member else [] %}
+        <div class="p-3 rounded-3 mb-4" style="background:rgba(255,85,0,0.05);border:1px solid rgba(255,85,0,0.25)">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <label class="admin-form-label m-0 fw-bold" style="color:#FFFFFF;font-size:13px">
+              <i class="fa-solid fa-shield-virus text-warning me-1"></i> Allergies & Intolerances
+            </label>
+            <span class="badge" style="background:rgba(255,85,0,0.2);color:var(--orange-bright);font-size:10px">Custom Protocol</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px">
+            Select any foods or symptoms you experience. The AI will customize safe replacements.
+          </div>
+
+          <!-- Common Allergy Multi-Checkbox Chips -->
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="lactose" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'lactose' in member_allergies %}checked{% endif %}>
+              <span>🥛 Lactose / Dairy</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="gluten" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'gluten' in member_allergies %}checked{% endif %}>
+              <span>🌾 Gluten / Wheat</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="nuts" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'nuts' in member_allergies %}checked{% endif %}>
+              <span>🥜 Peanuts & Nuts</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="eggs" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'eggs' in member_allergies %}checked{% endif %}>
+              <span>🍳 Egg Sensitivity</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="soy" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'soy' in member_allergies %}checked{% endif %}>
+              <span>🌱 Soy / Soya</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="seafood" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'seafood' in member_allergies %}checked{% endif %}>
+              <span>🐟 Fish / Seafood</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="acidity" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'acidity' in member_allergies %}checked{% endif %}>
+              <span>🔥 Acidity / GERD</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="bloating" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'bloating' in member_allergies %}checked{% endif %}>
+              <span>💨 Bloating / Gas</span>
+            </label>
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+              <input type="checkbox" name="allergies" value="diabetic" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'diabetic' in member_allergies %}checked{% endif %}>
+              <span>🩸 Low Glycemic / Sugar</span>
+            </label>
+          </div>
+
+          <!-- Manual Typing Method -->
+          <div>
+            <label class="admin-form-label mb-1" style="font-size:11.5px;color:var(--text-muted)">
+              <i class="fa-solid fa-keyboard me-1" style="color:var(--orange)"></i> Manual Typing / Specific Symptoms:
+            </label>
+            <textarea name="allergy_notes" rows="2" class="admin-form-control" style="font-size:12px" placeholder="Type custom allergies or symptoms (e.g. bloating with whey, hives with peanuts, acidity with coffee, avoid mushrooms...)">{{ member.allergy_symptoms or '' }}</textarea>
+            <div style="font-size:10.5px;color:var(--text-dim);margin-top:3px">
+              AI automatically parses your symptoms to suggest safe, nutritious alternatives.
+            </div>
+          </div>
         </div>
 
         <button type="submit" class="btn-primary-custom w-100 py-2">
@@ -232,6 +297,37 @@
         </div>
       </div>
     </div>
+
+    <!-- Allergy & Intolerance Shield Card (if present) -->
+    {% if member.allergies or member.allergy_symptoms %}
+    <div class="member-card mb-4" style="background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.25)">
+      <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span style="width:30px;height:30px;border-radius:8px;background:rgba(16,185,129,0.2);color:#10B981;display:flex;align-items:center;justify-content:center;font-size:14px">
+            <i class="fa-solid fa-shield-virus"></i>
+          </span>
+          <span style="font-weight:800;color:#FFFFFF;font-size:14px">Allergy & Symptom Safe Protocol</span>
+        </div>
+        <span class="badge" style="background:rgba(16,185,129,0.18);color:#10B981;border:1px solid rgba(16,185,129,0.3);font-size:11px">AI Hypoallergenic Adapted</span>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        {% if member.allergies %}
+          {% for alg in member.allergies.split(',') %}
+            {% if alg.strip() %}
+            <span class="badge" style="background:rgba(255,255,255,0.08);color:#E2E2EA;border:1px solid rgba(255,255,255,0.15);font-size:11.5px;padding:5px 10px">
+              <i class="fa-solid fa-check text-success me-1"></i> {{ alg|replace('_', ' ')|capitalize }} Safe
+            </span>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+      {% if member.allergy_symptoms %}
+      <div class="mt-2 p-2 rounded-2" style="background:rgba(0,0,0,0.3);font-size:12px;color:var(--text-muted)">
+        <strong style="color:var(--orange-bright)"><i class="fa-solid fa-keyboard me-1"></i> Noted Symptoms:</strong> {{ member.allergy_symptoms }}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
 
     <!-- 8-Stage Meal Schedule -->
     <div class="member-card mb-4">

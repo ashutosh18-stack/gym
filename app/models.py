@@ -54,6 +54,8 @@ class User(UserMixin, db.Model):
     carbs_g = db.Column(db.Float, nullable=True)
     fats_g = db.Column(db.Float, nullable=True)
     water_liters = db.Column(db.Float, nullable=True)
+    allergies = db.Column(db.String(255), nullable=True)  # e.g. "lactose,gluten,nuts"
+    allergy_symptoms = db.Column(db.Text, nullable=True)  # Manual typing method
     meal_plan_json = db.Column(db.Text, nullable=True)
     diet_updated_at = db.Column(db.DateTime, nullable=True)
 

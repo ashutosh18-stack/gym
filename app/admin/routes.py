@@ -817,6 +817,8 @@ def diet_planner():
             diet_preference = request.form.get('diet_preference', 'veg')
             target_weight_raw = request.form.get('target_weight_kg', '')
             target_weight_kg = float(target_weight_raw) if target_weight_raw else None
+            allergies_selected = request.form.getlist('allergies')
+            allergy_notes = request.form.get('allergy_notes', '').strip()
 
             profile = calculate_nutrition_profile(
                 weight_kg=weight_kg,
@@ -826,7 +828,9 @@ def diet_planner():
                 activity_level=activity_level,
                 goal=goal,
                 diet_preference=diet_preference,
-                target_weight_kg=target_weight_kg
+                target_weight_kg=target_weight_kg,
+                allergies=allergies_selected,
+                allergy_notes=allergy_notes
             )
 
             target_member.weight_kg = profile['weight_kg']
@@ -837,6 +841,8 @@ def diet_planner():
             target_member.activity_level = profile['activity_level']
             target_member.goal = profile['goal']
             target_member.diet_preference = profile['diet_preference']
+            target_member.allergies = profile.get('allergies', '')
+            target_member.allergy_symptoms = profile.get('allergy_notes', '')
             target_member.bmi = profile['bmi']
             target_member.bmr = profile['bmr']
             target_member.tdee = profile['tdee']
@@ -936,6 +942,16 @@ def attendance_hub():
     qr_scans = sum(1 for a in today_attendances if a.check_in_method == 'qr_scan')
     manual_entries = sum(1 for a in today_attendances if a.check_in_method != 'qr_scan')
 
+    # Session capacity breakdown (max 25 per session period)
+    SESSION_CAPACITY = 25
+    session_period_counts = {
+        'Morning': sum(1 for a in today_attendances if a.session_period == 'Morning'),
+        'Afternoon': sum(1 for a in today_attendances if a.session_period == 'Afternoon'),
+        'Evening': sum(1 for a in today_attendances if a.session_period == 'Evening'),
+    }
+    current_period_count = session_period_counts.get(current_period, 0)
+    current_period_remaining = max(0, SESSION_CAPACITY - current_period_count)
+
     # All active members for manual attendance selector
     members = User.query.filter_by(role='member').order_by(User.name.asc()).all()
 
@@ -955,7 +971,11 @@ def attendance_hub():
                            default_title=default_title,
                            default_lat=DEFAULT_GYM_LAT,
                            default_lon=DEFAULT_GYM_LON,
-                           today=today)
+                           today=today,
+                           session_capacity=SESSION_CAPACITY,
+                           session_period_counts=session_period_counts,
+                           current_period_count=current_period_count,
+                           current_period_remaining=current_period_remaining)
 
 
 @admin_bp.route('/attendance/session/start', methods=['POST'])
@@ -1038,6 +1058,16 @@ def attendance_kiosk():
                          .limit(15)
                          .all())
 
+    # Session capacity info for the current period
+    SESSION_CAPACITY = 25
+    current_period_count = 0
+    if active_session:
+        current_period_count = Attendance.query.filter_by(
+            check_in_date=today,
+            session_period=current_period,
+            session_id=active_session.id
+        ).count()
+
     return render_template('admin/attendance_kiosk.html',
                            title='MuscleVault Counter Kiosk',
                            active_session=active_session,
@@ -1046,26 +1076,35 @@ def attendance_kiosk():
                            today_attendances=today_attendances,
                            default_lat=DEFAULT_GYM_LAT,
                            default_lon=DEFAULT_GYM_LON,
-                           today=today)
+                           today=today,
+                           session_capacity=SESSION_CAPACITY,
+                           current_period_count=current_period_count)
 
 
 @admin_bp.route('/attendance/manual-mark', methods=['POST'])
 @login_required
 @role_required('admin')
 def manual_mark_attendance():
-    """Admin manually marks an athlete present. Only permitted when today's session has started."""
+    """
+    Admin manually marks attendance for an athlete or multiple athletes in bulk.
+    Enforces a strict 25-member limit per session period.
+    """
     # 1. Require an active session
     active_session = get_today_active_session()
     if not active_session:
         flash('Cannot mark attendance: No active session is running. Please start today\'s session first.', 'danger')
         return redirect(url_for('admin.attendance_hub'))
 
-    member_id = request.form.get('member_id', type=int)
-    if not member_id:
-        flash('Please select an athlete to mark attendance.', 'danger')
-        return redirect(url_for('admin.attendance_hub'))
+    # Support both multi-select checkboxes (member_ids) and legacy single select (member_id)
+    member_ids = request.form.getlist('member_ids')
+    if not member_ids:
+        single_id = request.form.get('member_id')
+        if single_id:
+            member_ids = [single_id]
 
-    member = Member.query.get_or_404(member_id)
+    if not member_ids:
+        flash('Please select at least one athlete to mark attendance.', 'warning')
+        return redirect(url_for('admin.attendance_hub'))
 
     raw_date = request.form.get('check_in_date')
     if raw_date:
@@ -1081,38 +1120,95 @@ def manual_mark_attendance():
     if not session_period or session_period not in ('Morning', 'Afternoon', 'Evening'):
         session_period = get_current_session_period()
 
-    # Check for existing record for that athlete, date, AND session period
-    existing = Attendance.query.filter_by(
-        member_id=member.id,
+    # ── Session capacity check: max 25 students per session period ──
+    SESSION_CAPACITY = 25
+    session_count = Attendance.query.filter_by(
         check_in_date=check_date,
-        session_period=session_period
-    ).first()
-    if existing:
-        flash(f'{member.user.name} already has an attendance record logged for the {session_period} session today at {existing.check_in_time.strftime("%I:%M %p")}.', 'warning')
+        session_period=session_period,
+        session_id=active_session.id
+    ).count()
+
+    if session_count >= SESSION_CAPACITY:
+        flash(f'⚠️ {session_period} Session is FULL! Maximum limit of {SESSION_CAPACITY} members reached ({session_count}/{SESSION_CAPACITY}). No more members can be added to this session.', 'danger')
         return redirect(url_for('admin.attendance_hub'))
 
-    attendance = Attendance(
-        member_id=member.id,
-        session_id=active_session.id,
-        check_in_date=check_date,
-        check_in_time=datetime.now().time(),
-        session_period=session_period,
-        check_in_method='manual_admin',
-        distance_meters=0.0
-    )
-    db.session.add(attendance)
+    marked = 0
+    skipped_dup = 0
+    skipped_capacity = 0
+    added_names = []
 
-    # In-app notification for the member
-    notif = Notification(
-        member_id=member.id,
-        title=f"{session_period} Attendance Confirmed (Desk Override)",
-        message=f"Admin marked you present for {session_period} Session on {check_date.strftime('%b %d, %Y')} at reception."
-    )
-    db.session.add(notif)
+    for mid in member_ids:
+        try:
+            member = Member.query.get(int(mid))
+        except (ValueError, TypeError):
+            continue
+        if not member:
+            continue
+
+        # Check capacity
+        if session_count >= SESSION_CAPACITY:
+            skipped_capacity += 1
+            continue
+
+        # Check for existing record for that athlete, date, AND session period
+        existing = Attendance.query.filter_by(
+            member_id=member.id,
+            check_in_date=check_date,
+            session_period=session_period
+        ).first()
+        if existing:
+            skipped_dup += 1
+            continue
+
+        attendance = Attendance(
+            member_id=member.id,
+            session_id=active_session.id,
+            check_in_date=check_date,
+            check_in_time=datetime.now().time(),
+            session_period=session_period,
+            check_in_method='manual_admin',
+            distance_meters=0.0
+        )
+        db.session.add(attendance)
+
+        # In-app notification for the member
+        notif = Notification(
+            member_id=member.id,
+            title=f"{session_period} Attendance Confirmed (Desk Entry)",
+            message=f"Admin marked you present for {session_period} Session on {check_date.strftime('%b %d, %Y')} at reception."
+        )
+        db.session.add(notif)
+        session_count += 1
+        marked += 1
+        if len(added_names) < 3:
+            added_names.append(member.user.name)
+
     db.session.commit()
 
-    flash(f'Manual attendance marked for {member.user.name} ({session_period} Session)! Status: Present.', 'success')
+    if marked > 0:
+        names_str = ", ".join(added_names)
+        if marked > len(added_names):
+            names_str += f" and {marked - len(added_names)} others"
+        flash(f'✅ Marked present: {names_str} ({marked} member{"s" if marked != 1 else ""} in {session_period} Session). Total session attendance: {session_count}/{SESSION_CAPACITY}.', 'success')
+
+    if skipped_capacity > 0:
+        flash(f'⚠️ {session_period} Session is FULL ({SESSION_CAPACITY}/{SESSION_CAPACITY})! {skipped_capacity} member(s) could not be added because the 25-member session limit was reached.', 'danger')
+
+    if skipped_dup > 0:
+        flash(f'ℹ️ {skipped_dup} member(s) were already checked in for {session_period} Session today.', 'info')
+
+    if marked == 0 and skipped_capacity == 0 and skipped_dup == 0:
+        flash('No attendance records were added.', 'warning')
+
     return redirect(url_for('admin.attendance_hub'))
+
+
+@admin_bp.route('/attendance/bulk-mark', methods=['POST'])
+@login_required
+@role_required('admin')
+def bulk_mark_attendance():
+    """Redirect to unified manual mark attendance."""
+    return manual_mark_attendance()
 
 
 @admin_bp.route('/attendance/delete/<int:id>', methods=['POST'])
@@ -1157,6 +1253,16 @@ def api_attendance_live_feed():
             'session': f"{r.session_period} Session"
         })
 
+    # Capacity info for current period
+    SESSION_CAPACITY = 25
+    current_period_count = 0
+    if active_session:
+        current_period_count = Attendance.query.filter_by(
+            check_in_date=today,
+            session_period=current_period,
+            session_id=active_session.id
+        ).count()
+
     return jsonify({
         'success': True,
         'active_session': {
@@ -1168,6 +1274,9 @@ def api_attendance_live_feed():
         } if active_session else None,
         'current_period': current_period,
         'total_today': len(records),
+        'session_capacity': SESSION_CAPACITY,
+        'current_period_count': current_period_count,
+        'session_full': current_period_count >= SESSION_CAPACITY,
         'records': data
     })
 

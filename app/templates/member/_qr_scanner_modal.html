@@ -114,6 +114,62 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════════════════
+     SESSION FULL ALERT MODAL
+     ══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="sessionFullModal" tabindex="-1" aria-labelledby="sessionFullModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px">
+    <div class="modal-content text-center p-4" style="background:#09090D;border:2px solid #EF4444;border-radius:26px;box-shadow:0 0 70px rgba(239,68,68,0.6)">
+
+      <div style="width:80px;height:80px;border-radius:50%;background:rgba(239,68,68,0.15);border:2px solid #EF4444;color:#EF4444;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:40px;box-shadow:0 0 35px rgba(239,68,68,0.5)">
+        <i class="fa-solid fa-ban"></i>
+      </div>
+
+      <h3 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin-bottom:6px;letter-spacing:-0.3px">
+        SESSION IS FULL!
+      </h3>
+      <p style="color:#F87171;font-size:15px;font-weight:700;margin-bottom:6px" id="sessionFullPeriodText">
+        Morning Session — Capacity Reached
+      </p>
+      <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px;line-height:1.5">
+        Maximum <strong style="color:#FFFFFF">25 students</strong> per session slot has been reached.<br>
+        Please attend the next available session.
+      </p>
+
+      <div class="p-3 mb-4 rounded-3" style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3)">
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Current Session:</span>
+          <strong id="sessionFullPeriodBadge" style="color:#F87171;font-size:13px">Morning Session</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span style="color:var(--text-muted);font-size:13px">Capacity:</span>
+          <strong id="sessionFullCount" style="color:#EF4444;font-size:13px">25 / 25 students</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span style="color:var(--text-muted);font-size:13px">Status:</span>
+          <span style="color:#EF4444;font-weight:800;font-size:13px"><i class="fa-solid fa-lock me-1"></i>CLOSED</span>
+        </div>
+      </div>
+
+      <div class="mb-4 p-3 rounded-3" style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3)">
+        <p style="color:#F59E0B;font-size:13px;font-weight:700;margin:0">
+          <i class="fa-solid fa-clock me-2"></i>Next Available Sessions:
+        </p>
+        <p style="color:var(--text-muted);font-size:12px;margin-top:6px;margin-bottom:0">
+          Morning: 05:00 AM – 12:00 PM &nbsp;·&nbsp;
+          Afternoon: 12:00 PM – 05:00 PM &nbsp;·&nbsp;
+          Evening: 05:00 PM – 11:00 PM
+        </p>
+      </div>
+
+      <button type="button" class="btn-primary-custom w-100" style="padding:12px;font-size:15px;font-weight:800;border-radius:14px;background:rgba(239,68,68,0.15);border:1px solid #EF4444;color:#FFFFFF" onclick="closeSessionFullModal()">
+        <i class="fa-solid fa-arrow-left me-2"></i>Go Back
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
      SUCCESS CHECK-IN CONFIRMATION MODAL
      ══════════════════════════════════════════════════════════════════ -->
 <div class="modal fade" id="attendanceSuccessModal" tabindex="-1" aria-labelledby="attendanceSuccessModalLabel" aria-hidden="true" data-bs-backdrop="static">
@@ -284,6 +340,7 @@ let userLongitude = null;
 let isProcessingCheckin = false;
 let scannerModalInstance = null;
 let successModalInstance = null;
+let sessionFullModalInstance = null;
 
 // Background GPS acquisition (does not interfere with camera)
 function acquireUserGps() {
@@ -570,6 +627,13 @@ function closeQrScannerModal() {
   }
 }
 
+function closeSessionFullModal() {
+  if (sessionFullModalInstance) {
+    sessionFullModalInstance.hide();
+  }
+  isProcessingCheckin = false;
+}
+
 // ─────────────────────────────────────────────────────────────
 // SUCCESSFUL SCAN HANDLER
 // ─────────────────────────────────────────────────────────────
@@ -685,6 +749,23 @@ function submitAttendancePayload(qrToken) {
         } else if (body.error === 'no_active_session') {
           alertEl.className = 'mt-3 alert alert-secondary text-start d-block';
           alertEl.innerHTML = `<strong><i class="fa-solid fa-lock text-warning me-1"></i> Session Not Started:</strong><br>${body.message}`;
+        } else if (body.error === 'session_full') {
+          // Close scanner and show dedicated full-screen SESSION FULL modal
+          closeQrScannerModal();
+          const period = body.session_period || 'Current';
+          const count = body.current_count || 25;
+          const max = body.max_capacity || 25;
+          const periodText = document.getElementById('sessionFullPeriodText');
+          const periodBadge = document.getElementById('sessionFullPeriodBadge');
+          const countEl = document.getElementById('sessionFullCount');
+          if (periodText) periodText.textContent = `${period} Session — Capacity Reached`;
+          if (periodBadge) periodBadge.textContent = `${period} Session`;
+          if (countEl) countEl.textContent = `${count} / ${max} students`;
+          const fullModalEl = document.getElementById('sessionFullModal');
+          if (fullModalEl) {
+            sessionFullModalInstance = new bootstrap.Modal(fullModalEl);
+            sessionFullModalInstance.show();
+          }
         } else {
           alertEl.innerHTML = `<strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Verification Error:</strong><br>${body.message || 'Check-in failed.'}`;
         }

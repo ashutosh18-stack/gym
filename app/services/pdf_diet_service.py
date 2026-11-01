@@ -130,6 +130,7 @@ def generate_diet_plan_pdf(diet_plan) -> bytes:
     if i_val >= 12:
         f_val += 1
         i_val = 0
+    bmi_str = f"BMI: {diet_plan.bmi:g}" if getattr(diet_plan, 'bmi', None) else "BMI: --"
     pdf.cell(80, 4, f"Weight: {diet_plan.weight_kg:g} kg | Height: {f_val}ft {i_val}in ({h_cm:g} cm) | {bmi_str}", 0, 1, 'L')
 
     # Right Box: Daily Macro Targets
@@ -164,7 +165,25 @@ def generate_diet_plan_pdf(diet_plan) -> bytes:
     # ═══════════════════════════════════════════════════════════════
     # 2. CHRONOLOGICAL DAY MEAL SCHEDULE
     # ═══════════════════════════════════════════════════════════════
-    pdf.set_y(78)
+    has_allergies = bool(diet_plan.allergies or diet_plan.allergy_symptoms)
+    if has_allergies:
+        pdf.set_y(76)
+        pdf.set_fill_color(240, 253, 250)
+        pdf.set_draw_color(16, 185, 129)
+        pdf.set_line_width(0.3)
+        pdf.rect(14, 76, 182, 7, 'DF')
+        pdf.set_xy(18, 77.5)
+        pdf.set_font('Helvetica', 'B', 7)
+        pdf.set_text_color(13, 148, 136)
+        alg_text = f"ALLERGY-SAFE PROTOCOL: {diet_plan.allergies.replace(',', ', ').title() if diet_plan.allergies else 'Custom Adapted'}"
+        if diet_plan.allergy_symptoms:
+            alg_text += f" | Symptoms Noted: {diet_plan.allergy_symptoms[:60]}"
+        pdf.cell(174, 4, alg_text[:110], 0, 1, 'L')
+        pdf.set_y(85)
+        y_pos = 92
+    else:
+        pdf.set_y(78)
+        y_pos = 85
 
     pdf.set_fill_color(15, 23, 42)
     pdf.set_text_color(255, 255, 255)
@@ -180,7 +199,6 @@ def generate_diet_plan_pdf(diet_plan) -> bytes:
     meals = diet_plan.get_meal_plan()
     pdf.set_font('Helvetica', '', 7.5)
 
-    y_pos = 85
     for idx, meal in enumerate(meals):
         # Check for page boundary
         if y_pos > 250:

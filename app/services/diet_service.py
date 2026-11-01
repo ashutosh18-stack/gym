@@ -15,12 +15,18 @@ def calculate_nutrition_profile(
     activity_level: str = 'moderate',
     goal: str = 'weight_loss',
     diet_preference: str = 'veg',
-    target_weight_kg: float = None
+    target_weight_kg: float = None,
+    allergies: Any = None,
+    allergy_notes: str = None
 ) -> Dict[str, Any]:
     """
     Computes BMI, BMR, TDEE, Target Calories, Macros (P/C/F),
-    Hydration, and generates a structured Day Diet Schedule.
+    Hydration, and generates a structured Day Diet Schedule with intelligent
+    allergy detection & symptom-based ingredient substitutions.
     """
+    # 0. Process allergies and manual typed symptoms
+    allergen_info = _process_allergies_and_symptoms(allergies, allergy_notes)
+
     # 1. BMI calculation
     height_m = max(height_cm / 100.0, 0.5)
     bmi = round(weight_kg / (height_m ** 2), 1)
@@ -98,7 +104,7 @@ def calculate_nutrition_profile(
     water_liters = round((weight_kg * 0.035) + 0.5, 1)
     water_liters = max(water_liters, 2.5)
 
-    # 7. Generate Day Meal Chart
+    # 7. Generate Day Meal Chart (with tailored allergy substitutions)
     meal_plan = _generate_day_meal_schedule(
         weight_kg=weight_kg,
         target_calories=target_calories,
@@ -106,11 +112,12 @@ def calculate_nutrition_profile(
         carbs_g=carbs_g,
         fats_g=fats_g,
         diet_preference=diet_preference,
-        goal=goal
+        goal=goal,
+        allergen_info=allergen_info
     )
 
     # 8. Supplements & Guidelines
-    supplements = _get_recommended_supplements(goal, diet_preference)
+    supplements = _get_recommended_supplements(goal, diet_preference, allergen_info=allergen_info)
 
     return {
         'weight_kg': weight_kg,
@@ -121,6 +128,9 @@ def calculate_nutrition_profile(
         'activity_level': activity_level,
         'goal': goal,
         'diet_preference': diet_preference,
+        'allergies': allergen_info.get('raw_allergies_str', ''),
+        'allergy_notes': allergen_info.get('allergy_notes', ''),
+        'allergen_info': allergen_info,
         'bmi': bmi,
         'bmi_category': bmi_category,
         'bmi_color': bmi_color,
@@ -143,7 +153,8 @@ def _generate_day_meal_schedule(
     carbs_g: float,
     fats_g: float,
     diet_preference: str,
-    goal: str
+    goal: str,
+    allergen_info: Dict[str, Any] = None
 ) -> List[Dict[str, Any]]:
     """
     Creates an 8-stage chronological full-day diet chart with exact timings,
@@ -808,17 +819,249 @@ def _generate_day_meal_schedule(
             }
         ]
 
+    # Apply allergy and symptom ingredient substitutions if any exist
+    if allergen_info and allergen_info.get('has_allergies'):
+        meals = _adapt_meals_for_allergies(meals, allergen_info)
+
     return meals
 
 
-def _get_recommended_supplements(goal: str, diet_preference: str) -> List[Dict[str, str]]:
-    """Generates tailored supplement recommendations based on goal and diet."""
+def _process_allergies_and_symptoms(allergies: Any, allergy_notes: str) -> Dict[str, Any]:
+    """
+    Parses preset allergies and extracts symptoms/intolerances from manual typing.
+    Returns categorized active allergen flags, human-readable labels, and guidelines.
+    """
+    active_allergens = set()
+    raw_allergens_list = []
+
+    if isinstance(allergies, list):
+        for a in allergies:
+            if a and str(a).strip():
+                val = str(a).strip().lower()
+                active_allergens.add(val)
+                raw_allergens_list.append(val)
+    elif isinstance(allergies, str) and allergies.strip():
+        for p in allergies.split(','):
+            if p.strip():
+                val = p.strip().lower()
+                active_allergens.add(val)
+                raw_allergens_list.append(val)
+
+    notes = (allergy_notes or '').strip()
+    notes_lower = notes.lower()
+    detected_symptoms = []
+
+    # 1. Lactose / Dairy
+    if any(k in notes_lower for k in ['lactose', 'dairy', 'milk', 'paneer', 'whey', 'curd', 'yogurt', 'doodh', 'cheese', 'butter']):
+        active_allergens.add('lactose')
+        detected_symptoms.append('Lactose / Dairy Sensitivity')
+
+    # 2. Gluten / Wheat / Celiac
+    if any(k in notes_lower for k in ['gluten', 'wheat', 'celiac', 'roti', 'bread', 'maida', 'atta']):
+        active_allergens.add('gluten')
+        detected_symptoms.append('Gluten / Wheat Intolerance')
+
+    # 3. Nuts / Peanuts
+    if any(k in notes_lower for k in ['nut', 'peanut', 'almond', 'walnut', 'cashew', 'hazelnut', 'pista']):
+        active_allergens.add('nuts')
+        detected_symptoms.append('Tree Nut / Peanut Allergy')
+
+    # 4. Eggs
+    if any(k in notes_lower for k in ['egg', 'anda', 'omelette', 'albumin']):
+        active_allergens.add('eggs')
+        detected_symptoms.append('Egg Sensitivity')
+
+    # 5. Soy / Soya
+    if any(k in notes_lower for k in ['soy', 'soya', 'tofu', 'edamame']):
+        active_allergens.add('soy')
+        detected_symptoms.append('Soy Allergy')
+
+    # 6. Seafood / Fish
+    if any(k in notes_lower for k in ['fish', 'seafood', 'prawn', 'shrimp', 'crab']):
+        active_allergens.add('seafood')
+        detected_symptoms.append('Seafood Allergy')
+
+    # 7. Acidity / GERD / Heartburn
+    if any(k in notes_lower for k in ['acid', 'acidity', 'gerd', 'heartburn', 'reflux', 'sour burp', 'burning']):
+        active_allergens.add('acidity')
+        detected_symptoms.append('Acid Reflux / Gastric Irritation')
+
+    # 8. Digestion / Bloating / IBS
+    if any(k in notes_lower for k in ['bloat', 'bloating', 'gas', 'indigestion', 'ibs', 'stomach ache', 'cramp']):
+        active_allergens.add('bloating')
+        detected_symptoms.append('Abdominal Bloating & Gas')
+
+    # 9. Diabetic / High Blood Sugar / Insulin
+    if any(k in notes_lower for k in ['diabetic', 'diabetes', 'sugar', 'insulin', 'pcos']):
+        active_allergens.add('diabetic')
+        detected_symptoms.append('Glycemic Sensitivity / Sugar Control')
+
+    ALLERGEN_TITLES = {
+        'lactose': 'Lactose & Dairy Intolerance',
+        'gluten': 'Gluten / Wheat Sensitivity',
+        'nuts': 'Peanut & Tree Nut Allergy',
+        'eggs': 'Egg Allergy / Intolerance',
+        'soy': 'Soy & Soya Sensitivity',
+        'seafood': 'Fish & Shellfish Allergy',
+        'acidity': 'Acidity, Heartburn & GERD',
+        'bloating': 'Bloating, Gas & Sensitive Gut',
+        'diabetic': 'Sugar Sensitive / Low Glycemic',
+    }
+
+    labels = [ALLERGEN_TITLES.get(k, k.replace('_', ' ').title()) for k in sorted(active_allergens)]
+
+    return {
+        'active_allergens': list(active_allergens),
+        'has_allergies': len(active_allergens) > 0 or bool(notes),
+        'raw_allergies_str': ",".join(raw_allergens_list),
+        'allergy_notes': notes,
+        'detected_symptoms': detected_symptoms,
+        'allergen_labels': labels,
+    }
+
+
+def _adapt_meals_for_allergies(meals: List[Dict[str, Any]], allergen_info: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """
+    Substitutes problematic ingredients with clean, hypoallergenic equivalents
+    while maintaining targeted macronutrient densities.
+    """
+    active = set(allergen_info.get('active_allergens', []))
+    adapted_meals = []
+
+    for m in meals:
+        new_meal = dict(m)
+        new_items = []
+        modifications = []
+
+        for item in m.get('items', []):
+            mod_item = item
+
+            # 1. Lactose / Dairy substitutes
+            if 'lactose' in active:
+                if 'Paneer Bhurji' in mod_item:
+                    mod_item = '120g Sautéed Organic Tofu Bhurji / Tempeh with bell peppers & tomatoes (Dairy-Free)'
+                    modifications.append('Tofu for Paneer')
+                elif 'Paneer Tikka' in mod_item:
+                    mod_item = '120g Grilled Herb Tofu Tikka / Soya Cutlets with broccoli & zucchini (Dairy-Free)'
+                    modifications.append('Tofu for Paneer')
+                elif 'Grilled Paneer' in mod_item:
+                    mod_item = '120g Grilled Organic Tofu / Soya Tikka (Lactose-Free)'
+                    modifications.append('Tofu for Paneer')
+                elif 'Paneer' in mod_item:
+                    mod_item = mod_item.replace('Paneer', 'Organic Tofu') + ' (Dairy-Free)'
+                    modifications.append('Tofu for Paneer')
+
+                if 'Whey Protein' in mod_item:
+                    mod_item = '1 Scoop 100% Plant Pea & Brown Rice Protein Isolate in water (Dairy-Free)'
+                    modifications.append('Plant Protein for Whey')
+
+                if 'Curd (Greek Yogurt)' in mod_item or 'Curd' in mod_item or 'Greek Yogurt' in mod_item:
+                    mod_item = '120g Coconut Yogurt / Soya Curd or Fresh Lime Chia Water (Dairy-Free)'
+                    modifications.append('Coconut Yogurt for Curd')
+
+                if 'Buttermilk (Chaas)' in mod_item:
+                    mod_item = '1 glass Spiced Fresh Tender Coconut Water with roasted jeera (Dairy-Free & Soothing)'
+                    modifications.append('Coconut Water for Chaas')
+
+                if any(x in mod_item for x in ['Turmeric Milk (Haldi Doodh)', 'Warm Skimmed Milk', 'Warm Golden Milk']):
+                    mod_item = '1 cup Warm Golden Almond Milk (Haldi Badam Doodh) / Oat Milk with turmeric & cinnamon'
+                    modifications.append('Almond Milk for Cow Milk')
+
+                if 'Cheddar' in mod_item:
+                    mod_item = mod_item.replace('Cheddar', 'Avocado & Nutritional Yeast')
+                    modifications.append('Avocado for Cheese')
+
+            # 2. Gluten / Wheat substitutes
+            if 'gluten' in active:
+                if any(x in mod_item for x in ['Whole Wheat Multi-Grain Rotis', 'Multigrain Rotis', 'Multigrain Roti', 'Phulka', '1 Roti']):
+                    mod_item = '2 Gluten-Free Jowar / Bajra / Ragi Rotis (100% Wheat-Free)'
+                    modifications.append('Jowar/Bajra Rotis for Wheat')
+                elif 'Rolled Oats' in mod_item or 'Instant Oats' in mod_item:
+                    mod_item = '60g Certified Gluten-Free Rolled Oats / Quinoa Porridge with cinnamon'
+                    modifications.append('GF Oats for Standard Oats')
+                elif 'Bread' in mod_item or 'Toast' in mod_item or 'Sourdough' in mod_item:
+                    mod_item = '2 Slices Gluten-Free Seed Bread / Steamed Sweet Potato slices (Gluten-Free)'
+                    modifications.append('GF Seed Bread for Wheat Toast')
+
+            # 3. Nuts / Peanut substitutes
+            if 'nuts' in active:
+                if 'almonds' in mod_item.lower() or 'walnuts' in mod_item.lower() or 'macadamia' in mod_item.lower():
+                    mod_item = '1 tbsp Roasted Pumpkin Seeds, Sunflower Seeds & Watermelon Seeds (100% Nut-Free)'
+                    modifications.append('Seeds for Tree Nuts')
+                if 'Peanut Butter' in mod_item or 'Almond / Peanut Butter' in mod_item:
+                    mod_item = '1 tbsp Sunflower Seed Butter (SunButter) / Sesame Tahini (Nut-Free)'
+                    modifications.append('Sunflower Butter for Peanut Butter')
+
+            # 4. Egg substitutes
+            if 'eggs' in active:
+                if any(x in mod_item for x in ['3 Whole Eggs', 'Boiled Eggs', 'Egg Whites', 'Eggs scrambled', 'Egg Power', 'Omelette']):
+                    mod_item = '120g Sprouted Moong Dal & Besan Chilla / Sautéed Tofu Scramble with greens (Egg-Free)'
+                    modifications.append('Moong Chilla/Tofu for Eggs')
+
+            # 5. Soy substitutes (if allergic to soy)
+            if 'soy' in active:
+                if any(x in mod_item for x in ['Tofu', 'Soya Chunks', 'Soya crisps', 'Tempeh', 'Edamame']):
+                    if 'lactose' not in active:
+                        mod_item = '100g Fresh Low-Fat Paneer / Thick Moong Dal Curry (Soy-Free)'
+                    else:
+                        mod_item = '1.5 cups Thick Sprouted Lentils / Chickpea (Chole) & Hemp seeds (Soy-Free & Dairy-Free)'
+                    modifications.append('Lentils/Paneer for Soy')
+
+            # 6. Seafood substitutes
+            if 'seafood' in active:
+                if any(x in mod_item for x in ['Salmon', 'Fish Fillet', 'Fish']):
+                    mod_item = '140g Herb-Grilled Lean Chicken Breast / Grilled Herb Paneer (Seafood-Free)'
+                    modifications.append('Chicken/Paneer for Seafood')
+
+            # 7. Acidity / GERD / Bloating gut-soothing substitutes
+            if 'acidity' in active or 'bloating' in active:
+                if 'Black Coffee' in mod_item or 'Espresso' in mod_item:
+                    mod_item = '1 cup Soothing Chamomile Herbal Infusion / Fresh Coconut Water (Acid-Free)'
+                    modifications.append('Chamomile/Coconut for Coffee')
+                if 'lemon juice' in mod_item.lower() or 'lemon water' in mod_item.lower():
+                    mod_item = '500ml Lukewarm Cumin (Jeera) & Fennel (Saunf) Soaked Water with soaked chia seeds'
+                    modifications.append('Jeera-Saunf Water for Lemon Water')
+
+            # 8. Diabetic / Sugar sensitivity
+            if 'diabetic' in active:
+                if 'Banana' in mod_item:
+                    mod_item = '1 Medium Green Apple or 100g Fresh Berries / Guava (Low Glycemic Index)'
+                    modifications.append('Low-GI Fruit for Banana')
+                if 'Juice' in mod_item:
+                    mod_item = '1 cup Fresh Cucumber, Mint & Lemon Detox Water (Sugar-Free)'
+                    modifications.append('Detox Water for Fruit Juice')
+
+            new_items.append(mod_item)
+
+        new_meal['items'] = new_items
+        if modifications:
+            unique_mods = list(dict.fromkeys(modifications))
+            new_meal['notes'] = (new_meal.get('notes', '') + f" (Allergy Safe: {', '.join(unique_mods)})").strip()
+            new_meal['badge'] = 'Allergy-Safe'
+
+        adapted_meals.append(new_meal)
+
+    return adapted_meals
+
+
+def _get_recommended_supplements(goal: str, diet_preference: str, allergen_info: Dict[str, Any] = None) -> List[Dict[str, str]]:
+    """Generates tailored supplement recommendations based on goal, diet, and allergies."""
+    active = set(allergen_info.get('active_allergens', [])) if allergen_info else set()
+
+    # Determine protein powder recommendation based on dairy/lactose status
+    if 'lactose' in active or diet_preference == 'vegan':
+        protein_name = '100% Plant Pea & Brown Rice Protein Isolate (Lactose & Dairy Free)'
+        protein_benefit = 'Hypoallergenic plant protein supporting muscle repair without gastrointestinal distress or bloating.'
+    else:
+        protein_name = 'Whey Protein Isolate / Hydrolysate'
+        protein_benefit = 'Accelerates muscle tissue repair and meets daily protein thresholds with ultra-low lactose.'
+
     supps = [
         {
-            'name': 'Whey / Plant Protein Isolate',
+            'name': protein_name,
             'dosage': '1 Scoop (25g Protein)',
             'timing': 'Post-Workout (within 45 mins)',
-            'benefit': 'Accelerates muscle tissue repair and meets daily protein thresholds.'
+            'benefit': protein_benefit
         },
         {
             'name': 'Creatine Monohydrate',
@@ -834,18 +1077,13 @@ def _get_recommended_supplements(goal: str, diet_preference: str) -> List[Dict[s
         }
     ]
 
-    if diet_preference in ('veg', 'vegan'):
+    # Omega 3 recommendation based on seafood allergy
+    if 'seafood' in active or diet_preference in ('veg', 'vegan'):
         supps.append({
-            'name': 'Vitamin B12 & Vitamin D3',
-            'dosage': '1500 mcg B12 (weekly) / 2000 IU D3 (daily)',
-            'timing': 'With Breakfast',
-            'benefit': 'Essential for red blood cell synthesis, hormonal health, and nervous system.'
-        })
-        supps.append({
-            'name': 'Algae-based Omega-3 / Flaxseed Oil',
+            'name': 'Algae-based Omega-3 (EPA / DHA) / Cold-Pressed Flaxseed Oil',
             'dosage': '1000mg Daily',
             'timing': 'With Lunch or Dinner',
-            'benefit': 'Reduces systemic joint inflammation and improves cardiovascular performance.'
+            'benefit': '100% Seafood-free Omega-3 to reduce systemic inflammation and support joint health.'
         })
     else:
         supps.append({
@@ -855,7 +1093,23 @@ def _get_recommended_supplements(goal: str, diet_preference: str) -> List[Dict[s
             'benefit': 'Supports cardiovascular health, brain function, and post-exercise recovery.'
         })
 
-    if goal == 'weight_loss':
+    if diet_preference in ('veg', 'vegan') or 'lactose' in active:
+        supps.append({
+            'name': 'Vitamin B12 & Vitamin D3',
+            'dosage': '1500 mcg B12 (weekly) / 2000 IU D3 (daily)',
+            'timing': 'With Breakfast',
+            'benefit': 'Essential for red blood cell synthesis, hormonal health, and nervous system.'
+        })
+
+    if 'acidity' in active or 'bloating' in active:
+        supps.append({
+            'name': 'L-Glutamine & Digestive Enzymes',
+            'dosage': '5g L-Glutamine Daily on empty stomach',
+            'timing': 'Morning or Post-Workout',
+            'benefit': 'Heals intestinal mucosal lining, eliminates bloating, and neutralizes acid reflux.'
+        })
+
+    if goal == 'weight_loss' and 'acidity' not in active:
         supps.append({
             'name': 'Green Tea Extract / Caffeine',
             'dosage': '200mg Caffeine or 1 cup Green Tea',

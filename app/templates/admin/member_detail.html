@@ -59,7 +59,7 @@
         </div>
         <div>
           <div class="admin-form-label">Enrollment Date</div>
-          <span style="color:#FFFFFF">{{ member.join_date.strftime('%B %d, %Y') }}</span>
+          <span style="color:#FFFFFF">{{ member.join_date.strftime('%B %d, %Y') if member.join_date else '—' }}</span>
           <span style="color:var(--text-muted);font-size:12px"> ({{ member.tenure_months }} mos tenure)</span>
         </div>
         <div>
@@ -229,7 +229,7 @@
       {% endif %}
 
       <div style="font-size:11px;color:var(--text-dim);margin-top:10px;text-align:right">
-        Recalculated: {{ prediction.predicted_on.strftime('%b %d, %Y %H:%M') }}
+        Recalculated: {{ prediction.predicted_on.strftime('%b %d, %Y %H:%M') if (prediction and prediction.predicted_on) else 'Initial Baseline' }}
       </div>
     </div>
     {% endif %}
@@ -251,16 +251,16 @@
       <div class="mb-3">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span style="font-size:12px;color:var(--text-muted)">Calorie Target</span>
-          <span style="font-weight:800;color:var(--orange-bright);font-size:16px">{{ "{:,.0f}".format(member.latest_diet_plan.target_calories) }} kcal</span>
+          <span style="font-weight:800;color:var(--orange-bright);font-size:16px">{{ "{:,.0f}".format(member.latest_diet_plan.target_calories or 0) }} kcal</span>
         </div>
         <div style="font-size:12px;color:var(--text-muted)" class="mb-2">
-          Protein: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.protein_g) }}g</strong> &bull;
-          Carbs: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.carbs_g) }}g</strong> &bull;
-          Fats: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.fats_g) }}g</strong>
+          Protein: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.protein_g or 0) }}g</strong> &bull;
+          Carbs: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.carbs_g or 0) }}g</strong> &bull;
+          Fats: <strong class="text-white">{{ "{:,.0f}".format(member.latest_diet_plan.fats_g or 0) }}g</strong>
         </div>
         <div style="font-size:12px;color:var(--text-muted)" class="mb-3">
-          Weight: <strong class="text-white">{{ member.latest_diet_plan.weight_kg }} kg</strong> &bull;
-          Water: <strong class="text-white">{{ member.latest_diet_plan.water_liters }}L / day</strong>
+          Weight: <strong class="text-white">{{ member.latest_diet_plan.weight_kg or '—' }} kg</strong> &bull;
+          Water: <strong class="text-white">{{ member.latest_diet_plan.water_liters or '—' }}L / day</strong>
         </div>
 
         <div class="d-flex gap-2">
@@ -322,7 +322,7 @@
               <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted)">
                 {{ payment.transaction_id or 'TXN-' ~ '%06d'|format(payment.id) }}
               </td>
-              <td style="font-size:12.5px;color:var(--text-muted)">{{ payment.due_date.strftime('%b %d, %Y') }}</td>
+              <td style="font-size:12.5px;color:var(--text-muted)">{{ payment.due_date.strftime('%b %d, %Y') if payment.due_date else '—' }}</td>
               <td>
                 <span class="badge-status {{ payment.status }}">{{ payment.status|title }}</span>
               </td>
@@ -371,7 +371,7 @@
             <p style="margin:8px 0 0;font-size:13px;color:#FFFFFF">{{ action.message[:140] }}{% if action.message|length > 140 %}...{% endif %}</p>
           </div>
           <div style="text-align:right;font-size:11px;color:var(--text-muted);white-space:nowrap;margin-left:16px">
-            {{ action.sent_on.strftime('%b %d, %Y') }}<br>
+            {{ action.sent_on.strftime('%b %d, %Y') if action.sent_on else '—' }}<br>
             <span class="badge-status {{ action.status }}" style="font-size:10px;margin-top:4px">{{ action.status }}</span>
           </div>
         </div>

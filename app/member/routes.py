@@ -186,6 +186,17 @@ def checkin():
     if existing:
         flash(f"You've already checked in for the {current_period} session today at {existing.check_in_time.strftime('%I:%M %p')}! You can check in again during the next session. 💪", 'info')
     else:
+        # ── Session capacity check: max 25 members per session period ──
+        SESSION_CAPACITY = 25
+        session_count = Attendance.query.filter_by(
+            check_in_date=today,
+            session_period=current_period,
+            session_id=active_session.id
+        ).count()
+        if session_count >= SESSION_CAPACITY:
+            flash(f'⚠️ {current_period} Session is FULL! Maximum limit of {SESSION_CAPACITY} members reached ({session_count}/{SESSION_CAPACITY}). No more entries allowed for this session.', 'danger')
+            return redirect(url_for('member.dashboard'))
+
         now = datetime.now()
         record = Attendance(
             member_id=member.id,
@@ -276,6 +287,23 @@ def verify_qr_checkin():
             'session_period': current_period,
             'check_in_time': existing.check_in_time.strftime("%I:%M %p"),
             'message': f'You have already checked in for the {current_period} session today at {existing.check_in_time.strftime("%I:%M %p")}. You can scan again during the next session!'
+        }), 400
+
+    # ── Session capacity check: max 25 students per session period ──
+    SESSION_CAPACITY = 25
+    session_count = Attendance.query.filter_by(
+        check_in_date=today,
+        session_period=current_period,
+        session_id=active_session.id
+    ).count()
+    if session_count >= SESSION_CAPACITY:
+        return jsonify({
+            'success': False,
+            'error': 'session_full',
+            'session_period': current_period,
+            'current_count': session_count,
+            'max_capacity': SESSION_CAPACITY,
+            'message': f'⚠️ The {current_period} session is FULL! Maximum capacity of {SESSION_CAPACITY} students has been reached. Please attend the next available session slot.'
         }), 400
 
     # Geofence validation (50 meters)
@@ -762,8 +790,10 @@ def diet_plan():
             diet_preference = request.form.get('diet_preference', 'veg')
             target_weight_raw = request.form.get('target_weight_kg', '')
             target_weight_kg = float(target_weight_raw) if target_weight_raw else None
+            allergies_selected = request.form.getlist('allergies')
+            allergy_notes = request.form.get('allergy_notes', '').strip()
 
-            # Calculate complete nutrition & 8-stage meal chart
+            # Calculate complete nutrition & 8-stage meal chart (with allergy adaptation)
             profile = calculate_nutrition_profile(
                 weight_kg=weight_kg,
                 height_cm=height_cm,
@@ -772,7 +802,9 @@ def diet_plan():
                 activity_level=activity_level,
                 goal=goal,
                 diet_preference=diet_preference,
-                target_weight_kg=target_weight_kg
+                target_weight_kg=target_weight_kg,
+                allergies=allergies_selected,
+                allergy_notes=allergy_notes
             )
 
             member.weight_kg = profile['weight_kg']
@@ -783,6 +815,8 @@ def diet_plan():
             member.activity_level = profile['activity_level']
             member.goal = profile['goal']
             member.diet_preference = profile['diet_preference']
+            member.allergies = profile.get('allergies', '')
+            member.allergy_symptoms = profile.get('allergy_notes', '')
             member.bmi = profile['bmi']
             member.bmr = profile['bmr']
             member.tdee = profile['tdee']
