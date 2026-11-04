@@ -550,32 +550,67 @@ def transactions():
 @login_required
 @role_required('admin')
 def export_transactions():
-    from app.services.excel_service import export_transactions_excel
-    payments = Payment.query.order_by(Payment.due_date.desc()).all()
-    excel_stream = export_transactions_excel(payments)
-    filename = f"MuscleVault_Transactions_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
-    return send_file(
-        excel_stream,
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        as_attachment=True,
-        download_name=filename
-    )
+    try:
+        from app.services.excel_service import export_transactions_excel
+        payments = Payment.query.order_by(Payment.due_date.desc()).all()
+        excel_stream = export_transactions_excel(payments)
+        filename = f"MuscleVault_Transactions_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        return send_file(
+            excel_stream,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f'Export error: {str(e)}', 'danger')
+        return redirect(url_for('admin.transactions'))
 
 
 @admin_bp.route('/members/export')
 @login_required
 @role_required('admin')
 def export_members():
-    from app.services.excel_service import export_members_excel
-    members = Member.query.order_by(Member.id.asc()).all()
-    excel_stream = export_members_excel(members)
-    filename = f"MuscleVault_Full_Members_Records_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
-    return send_file(
-        excel_stream,
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        as_attachment=True,
-        download_name=filename
-    )
+    try:
+        from app.services.excel_service import export_master_report_excel
+        # Export all active and archived members (excluding admin accounts)
+        members = User.query.filter_by(role='member').order_by(User.id.asc()).all()
+        if not members:
+            members = User.query.order_by(User.id.asc()).all()
+
+        payments = Payment.query.order_by(Payment.due_date.desc()).all()
+        attendances = Attendance.query.order_by(Attendance.check_in_date.desc(), Attendance.check_in_time.desc()).limit(2000).all()
+
+        excel_stream = export_master_report_excel(members, payments=payments, attendances=attendances)
+        filename = f"MuscleVault_Master_Report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        return send_file(
+            excel_stream,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f'Export error: {str(e)}', 'danger')
+        return redirect(url_for('admin.members_list'))
+
+
+@admin_bp.route('/attendance/export')
+@login_required
+@role_required('admin')
+def export_attendance():
+    try:
+        from app.services.excel_service import export_attendance_excel
+        attendances = Attendance.query.order_by(Attendance.check_in_date.desc(), Attendance.check_in_time.desc()).all()
+        excel_stream = export_attendance_excel(attendances)
+        filename = f"MuscleVault_Attendance_Logs_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        return send_file(
+            excel_stream,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f'Export error: {str(e)}', 'danger')
+        return redirect(url_for('admin.attendance_hub'))
 
 
 @admin_bp.route('/receipt/<int:payment_id>/view')
