@@ -510,7 +510,325 @@ def export_transactions_excel(payments) -> io.BytesIO:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 4. MASTER REPORT (FULL COMPREHENSIVE INTELLIGENCE WORKBOOK)
+# 4. DIET PLAN & NUTRITION PROTOCOLS REPORT
+# ══════════════════════════════════════════════════════════════════════════════
+
+def export_diet_plans_excel(members) -> io.BytesIO:
+    """
+    Exports comprehensive Diet & Nutrition Protocols Report for all gym members:
+    - Sheet 1: All Members Nutrition Protocols (Vitals, Goals, Calorie/Macro Targets, Allergies & Symptoms)
+    - Sheet 2: Daily Meal Schedule & Food Items (Prescribed 8-meal schedule breakdown)
+    - Sheet 3: Dietary & Allergy Analytics Summary
+    """
+    proto_rows = []
+    meal_rows = []
+    goal_counter = Counter()
+    allergy_counter = Counter()
+    diet_pref_counter = Counter()
+
+    for m in members:
+        if not m or getattr(m, 'role', 'member') == 'admin':
+            continue
+
+        u = getattr(m, 'user', m)
+        plan = getattr(m, 'plan', None)
+
+        weight_kg = _safe_float(getattr(m, 'weight_kg', None))
+        target_weight_kg = _safe_float(getattr(m, 'target_weight_kg', None))
+        height_cm = _safe_float(getattr(m, 'height_cm', None))
+        bmi_val = _safe_float(getattr(m, 'bmi', None))
+
+        if weight_kg > 0 and target_weight_kg > 0:
+            delta = round(target_weight_kg - weight_kg, 1)
+            delta_str = f"{'+' if delta > 0 else ''}{delta:g} kg"
+        else:
+            delta_str = "N/A"
+
+        if bmi_val > 0:
+            if bmi_val < 18.5:
+                bmi_cat = f"{bmi_val:.1f} (Underweight)"
+            elif bmi_val < 25.0:
+                bmi_cat = f"{bmi_val:.1f} (Normal / Fit)"
+            elif bmi_val < 30.0:
+                bmi_cat = f"{bmi_val:.1f} (Overweight)"
+            else:
+                bmi_cat = f"{bmi_val:.1f} (Obese)"
+        else:
+            bmi_cat = "N/A"
+
+        goal_raw = _safe_str(getattr(m, 'goal', 'general_fitness'))
+        goal_title = goal_raw.replace('_', ' ').title() if goal_raw else 'General Fitness'
+        goal_counter[goal_title] += 1
+
+        diet_pref_raw = _safe_str(getattr(m, 'diet_preference', 'veg'))
+        diet_pref_title = diet_pref_raw.replace('_', ' ').title() if diet_pref_raw else 'Vegetarian'
+        diet_pref_counter[diet_pref_title] += 1
+
+        allergies_str = _safe_str(getattr(m, 'allergies', 'None')) or 'None'
+        if allergies_str != 'None':
+            for alg in allergies_str.split(','):
+                alg_clean = alg.strip().title()
+                if alg_clean:
+                    allergy_counter[alg_clean] += 1
+
+        symptoms_str = _safe_str(getattr(m, 'allergy_symptoms', 'None')) or 'None'
+        updated_at_str = _format_date(getattr(m, 'diet_updated_at', None)) or 'Default Calculated'
+
+        cals = _safe_float(getattr(m, 'target_calories', 0))
+        prot = _safe_float(getattr(m, 'protein_g', 0))
+        carbs = _safe_float(getattr(m, 'carbs_g', 0))
+        fats = _safe_float(getattr(m, 'fats_g', 0))
+        water = _safe_float(getattr(m, 'water_liters', 0))
+
+        has_custom = weight_kg > 0 or getattr(m, 'meal_plan_json', None)
+        status_str = "Active Prescription" if has_custom else "Baseline Plan"
+
+        proto_rows.append({
+            'Member ID': f"GRM-{m.id:04d}",
+            'Athlete Name': _safe_str(getattr(u, 'name', '')) or _safe_str(getattr(m, 'name', '')),
+            'Phone Number': _safe_str(getattr(m, 'phone', '')) or 'N/A',
+            'Email Address': _safe_str(getattr(u, 'email', '')) or _safe_str(getattr(m, 'email', '')),
+            'Membership Plan': plan.name if plan and hasattr(plan, 'name') else 'No Plan',
+            'Current Weight (kg)': f"{weight_kg:g} kg" if weight_kg > 0 else 'N/A',
+            'Target Weight (kg)': f"{target_weight_kg:g} kg" if target_weight_kg > 0 else 'N/A',
+            'Weight Delta': delta_str,
+            'Height (cm)': f"{height_cm:g} cm" if height_cm > 0 else 'N/A',
+            'BMI & Category': bmi_cat,
+            'Training Goal': goal_title,
+            'Diet Preference': diet_pref_title,
+            'Daily Target (kcal)': f"{cals:,.0f} kcal" if cals > 0 else 'N/A',
+            'Protein (g)': f"{prot:.0f}g" if prot > 0 else 'N/A',
+            'Carbohydrates (g)': f"{carbs:.0f}g" if carbs > 0 else 'N/A',
+            'Fats (g)': f"{fats:.0f}g" if fats > 0 else 'N/A',
+            'Daily Water Intake': f"{water:.1f} Litres" if water > 0 else 'N/A',
+            'Food Allergies Protected': allergies_str,
+            'Custom Symptoms & Notes': symptoms_str,
+            'Protocol Status': status_str,
+            'Prescription Date': updated_at_str,
+        })
+
+        # Process meals for Sheet 2
+        meals = m.get_meal_plan() if hasattr(m, 'get_meal_plan') else []
+        for idx, meal in enumerate(meals, 1):
+            meal_rows.append({
+                'Member ID': f"GRM-{m.id:04d}",
+                'Athlete Name': _safe_str(getattr(u, 'name', '')) or _safe_str(getattr(m, 'name', '')),
+                'Meal Slot #': f"Meal {idx}",
+                'Scheduled Time': meal.get('time', ''),
+                'Meal Title': meal.get('title', ''),
+                'Nutritional Purpose': meal.get('purpose', ''),
+                'Prescribed Food Items': ", ".join(meal.get('items', [])),
+                'Approx Calories': meal.get('calories', ''),
+            })
+
+    df_proto = pd.DataFrame(proto_rows)
+
+    if not meal_rows:
+        df_meals = pd.DataFrame(columns=[
+            'Member ID', 'Athlete Name', 'Meal Slot #', 'Scheduled Time', 'Meal Title',
+            'Nutritional Purpose', 'Prescribed Food Items', 'Approx Calories'
+        ])
+    else:
+        df_meals = pd.DataFrame(meal_rows)
+
+    # Sheet 3: Analytics summary
+    analytics_rows = []
+    for g, count in goal_counter.most_common():
+        analytics_rows.append({'Category': 'Fitness / Training Goal', 'Item': g, 'Athlete Count': count})
+    for p, count in diet_pref_counter.most_common():
+        analytics_rows.append({'Category': 'Diet Preference', 'Item': p, 'Athlete Count': count})
+    for a, count in allergy_counter.most_common():
+        analytics_rows.append({'Category': 'Protected Food Allergy', 'Item': a, 'Athlete Count': count})
+    if not allergy_counter:
+        analytics_rows.append({'Category': 'Protected Food Allergy', 'Item': 'No Active Allergies Reported', 'Athlete Count': 0})
+
+    df_analytics = pd.DataFrame(analytics_rows)
+
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df_proto.to_excel(writer, sheet_name='Nutrition Protocols Roster', index=False)
+        _style_worksheet(writer.sheets['Nutrition Protocols Roster'], df_proto, header_color='15803D')  # Forest green
+
+        df_meals.to_excel(writer, sheet_name='Prescribed Meal Schedules', index=False)
+        _style_worksheet(writer.sheets['Prescribed Meal Schedules'], df_meals, header_color='1E3A8A')  # Navy
+
+        df_analytics.to_excel(writer, sheet_name='Diet & Allergy Analytics', index=False)
+        _style_worksheet(writer.sheets['Diet & Allergy Analytics'], df_analytics, header_color='C2410C')  # Rust/Orange
+
+    output.seek(0)
+    return output
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 5. RETENTION INTELLIGENCE & CHURN RISK REPORT
+# ══════════════════════════════════════════════════════════════════════════════
+
+def export_retention_intelligence_excel(members, notifications=None) -> io.BytesIO:
+    """
+    Exports comprehensive AI Retention & Churn Risk Intelligence Report:
+    - Sheet 1: Retention Pipeline & Risk Tiers (Risk tiers, probability, churn drivers, actions)
+    - Sheet 2: Retention Interventions History (Discounts, reminders, calls logged)
+    - Sheet 3: Executive Retention Health Index
+    """
+    thirty_days_ago = date.today() - timedelta(days=30)
+    rows = []
+    revenue_at_risk = 0.0
+    total_active_rev = 0.0
+
+    high_risk_count = 0
+    med_risk_count = 0
+    low_risk_count = 0
+
+    for m in members:
+        if not m or getattr(m, 'role', 'member') == 'admin':
+            continue
+
+        u = getattr(m, 'user', m)
+        plan = getattr(m, 'plan', None)
+        pred = getattr(m, 'latest_prediction', None)
+
+        plan_price = _safe_float(getattr(plan, 'price', 0)) if plan else 0.0
+        tenure = _safe_int(getattr(m, 'tenure_months', 0))
+        member_status = str(getattr(m, 'status', 'active') or 'active').upper()
+
+        risk_tier = str(getattr(pred, 'risk_level', None) or getattr(m, 'risk_level', 'Low') or 'Low').upper()
+        churn_prob = _safe_float(getattr(pred, 'churn_probability', None) or getattr(m, 'churn_probability', 0.0))
+        retention_score = max(0.0, round((1.0 - churn_prob) * 100, 1))
+
+        if 'HIGH' in risk_tier:
+            high_risk_count += 1
+            revenue_at_risk += plan_price
+        elif 'MED' in risk_tier:
+            med_risk_count += 1
+            revenue_at_risk += (plan_price * 0.5)
+        else:
+            low_risk_count += 1
+
+        total_active_rev += plan_price
+
+        # Attendance check
+        all_visits = []
+        if hasattr(m, 'attendance') and m.attendance is not None:
+            try:
+                all_visits = list(m.attendance)
+            except Exception:
+                all_visits = []
+        last_30_visits = sum(1 for v in all_visits if getattr(v, 'check_in_date', None) and v.check_in_date >= thirty_days_ago)
+
+        days_rem = getattr(m, 'days_remaining', None)
+        days_rem_str = f"{days_rem} days" if days_rem is not None else "N/A"
+
+        top_driver = _safe_str(getattr(pred, 'top_reason', None) or getattr(m, 'top_reason', ''))
+        if not top_driver:
+            if last_30_visits <= 2:
+                top_driver = "Sharp decline in gym workout frequency (< 3 visits in 30 days)"
+            elif days_rem is not None and days_rem <= 7:
+                top_driver = "Upcoming membership expiration with renewal pending"
+            elif member_status == 'CHURNED':
+                top_driver = "Lapsed membership status"
+            else:
+                top_driver = "Steady gym engagement; normal routine maintenance"
+
+        # Actionable Retention Strategy
+        if 'HIGH' in risk_tier or member_status == 'CHURNED':
+            strategy = "URGENT: Trainer consultation check-in call + 15% renewal incentive"
+        elif 'MED' in risk_tier or (days_rem is not None and days_rem <= 14):
+            strategy = "PRIORITY: Send early renewal reminder & body composition review invite"
+        else:
+            strategy = "HEALTHY: Positive reinforcement message; promote advanced training cycles"
+
+        # Check if intervention was taken
+        notif_count = 0
+        if hasattr(m, 'notifications') and m.notifications is not None:
+            try:
+                notif_count = m.notifications.count() if hasattr(m.notifications, 'count') else len(m.notifications)
+            except Exception:
+                notif_count = 0
+        action_status = f"Intervention Sent ({notif_count})" if notif_count > 0 else "Action Required"
+
+        rows.append({
+            'Member ID': f"GRM-{m.id:04d}",
+            'Athlete Name': _safe_str(getattr(u, 'name', '')) or _safe_str(getattr(m, 'name', '')),
+            'Phone Number': _safe_str(getattr(m, 'phone', '')) or 'N/A',
+            'Email Address': _safe_str(getattr(u, 'email', '')) or _safe_str(getattr(m, 'email', '')),
+            'Membership Plan': plan.name if plan and hasattr(plan, 'name') else 'No Plan',
+            'Plan Price (Rs.)': plan_price,
+            'Tenure (Months)': f"{tenure} Mo",
+            'Join Date': _format_date(getattr(m, 'join_date', None)),
+            'Renewal Date': _format_date(getattr(m, 'renewal_date', None)),
+            'Days Remaining': days_rem_str,
+            'Account Status': member_status,
+            'AI Churn Risk Tier': risk_tier,
+            'Churn Probability %': f"{churn_prob:.1%}",
+            'Retention Probability %': f"{retention_score:.1f}%",
+            'Primary Churn Driver / Trigger': top_driver,
+            'Prescribed Retention Strategy': strategy,
+            'Intervention Status': action_status,
+        })
+
+    df_pipeline = pd.DataFrame(rows)
+
+    # Sheet 2: Interventions history
+    interv_rows = []
+    if notifications is not None:
+        for n in notifications:
+            if not n:
+                continue
+            m = getattr(n, 'member', None)
+            u = getattr(m, 'user', m) if m else None
+            interv_rows.append({
+                'Intervention ID': f"RET-{n.id:05d}",
+                'Date Initiated': _format_date(getattr(n, 'created_at', None)),
+                'Member ID': f"GRM-{m.id:04d}" if m else f"#{getattr(n, 'member_id', 'N/A')}",
+                'Athlete Name': _safe_str(getattr(u, 'name', '')) if u else 'N/A',
+                'Action Type': _safe_str(getattr(n, 'action_type', 'reminder')).replace('_', ' ').title(),
+                'Notification Title': _safe_str(getattr(n, 'title', '')),
+                'Message Content': _safe_str(getattr(n, 'message', '')),
+                'Delivery Status': str(getattr(n, 'status', 'sent') or 'sent').upper(),
+                'Member Viewed': "Yes" if getattr(n, 'is_read', False) else "No",
+            })
+
+    if not interv_rows:
+        df_interv = pd.DataFrame(columns=[
+            'Intervention ID', 'Date Initiated', 'Member ID', 'Athlete Name', 'Action Type',
+            'Notification Title', 'Message Content', 'Delivery Status', 'Member Viewed'
+        ])
+    else:
+        df_interv = pd.DataFrame(interv_rows)
+
+    # Sheet 3: Executive Retention Health Index
+    total_analyzed = len(rows) or 1
+    health_rate = round(((low_risk_count + (med_risk_count * 0.5)) / total_analyzed) * 100, 1)
+
+    index_rows = [
+        {'Retention Health Metric': 'Total Athletes Monitored', 'Value': total_analyzed, 'Strategic Context': 'Total enrolled gym members'},
+        {'Retention Health Metric': '🟢 Low Risk (Secure)', 'Value': low_risk_count, 'Strategic Context': f"{round((low_risk_count/total_analyzed)*100, 1)}% of gym (healthy consistency)"},
+        {'Retention Health Metric': '🟡 Medium Risk (Needs Nudge)', 'Value': med_risk_count, 'Strategic Context': f"{round((med_risk_count/total_analyzed)*100, 1)}% of gym (mild attendance drop / nearing renewal)"},
+        {'Retention Health Metric': '🔴 High Risk (Immediate Danger)', 'Value': high_risk_count, 'Strategic Context': f"{round((high_risk_count/total_analyzed)*100, 1)}% of gym (dormant / high churn likelihood)"},
+        {'Retention Health Metric': '💰 Total Active Membership Value', 'Value': total_active_rev, 'Strategic Context': 'Annualized membership value'},
+        {'Retention Health Metric': '⚠️ Revenue At-Risk', 'Value': revenue_at_risk, 'Strategic Context': 'Projected lost revenue if high/medium risk athletes drop out'},
+        {'Retention Health Metric': '🛡️ Overall Gym Retention Health Index', 'Value': f"{health_rate:.1f}%", 'Strategic Context': 'Weighted retention stability index'},
+        {'Retention Health Metric': 'Report Generated On', 'Value': datetime.now().strftime('%d %B %Y, %I:%M %p'), 'Strategic Context': 'GymRetain AI Churn Prediction Engine'},
+    ]
+    df_index = pd.DataFrame(index_rows)
+
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df_pipeline.to_excel(writer, sheet_name='Retention Risk Pipeline', index=False)
+        _style_worksheet(writer.sheets['Retention Risk Pipeline'], df_pipeline, header_color='DC2626')  # Crimson
+
+        df_interv.to_excel(writer, sheet_name='Retention Action History', index=False)
+        _style_worksheet(writer.sheets['Retention Action History'], df_interv, header_color='1E3A8A')  # Navy
+
+        df_index.to_excel(writer, sheet_name='Executive Health Index', index=False)
+        _style_worksheet(writer.sheets['Executive Health Index'], df_index, header_color='065F46')  # Forest green
+
+    output.seek(0)
+    return output
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 6. MASTER REPORT (FULL COMPREHENSIVE INTELLIGENCE WORKBOOK)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def export_master_report_excel(members, payments=None, attendances=None) -> io.BytesIO:

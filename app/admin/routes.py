@@ -651,6 +651,56 @@ def export_master_report():
         return redirect(url_for('admin.dashboard'))
 
 
+@admin_bp.route('/diet-planner/export')
+@login_required
+@role_required('admin')
+def export_diet_protocols():
+    """Exports comprehensive Diet & Nutrition Protocols Report for all members."""
+    try:
+        from app.services.excel_service import export_diet_plans_excel
+        members = User.query.filter_by(role='member').order_by(User.id.asc()).all()
+        if not members:
+            members = User.query.order_by(User.id.asc()).all()
+
+        excel_stream = export_diet_plans_excel(members)
+        filename = f"MuscleVault_Diet_Protocols_Report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        return send_file(
+            excel_stream,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f'Diet export error: {str(e)}', 'danger')
+        return redirect(url_for('admin.diet_planner'))
+
+
+@admin_bp.route('/analytics/export')
+@admin_bp.route('/retention/export')
+@login_required
+@role_required('admin')
+def export_retention_report():
+    """Exports AI Retention & Churn Risk Intelligence Report for all members."""
+    try:
+        from app.services.excel_service import export_retention_intelligence_excel
+        members = User.query.filter_by(role='member').order_by(User.id.asc()).all()
+        if not members:
+            members = User.query.order_by(User.id.asc()).all()
+        notifications = Notification.query.order_by(Notification.created_at.desc()).limit(1000).all()
+
+        excel_stream = export_retention_intelligence_excel(members, notifications=notifications)
+        filename = f"MuscleVault_Retention_Intelligence_Report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        return send_file(
+            excel_stream,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f'Retention export error: {str(e)}', 'danger')
+        return redirect(url_for('admin.analytics'))
+
+
 @admin_bp.route('/receipt/<int:payment_id>/view')
 @login_required
 @role_required('admin')

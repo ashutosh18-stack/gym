@@ -11,8 +11,11 @@
     </p>
   </div>
 
-  {% if selected_member and diet_plan %}
-  <div class="d-flex gap-2">
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <a href="{{ url_for('admin.export_diet_protocols') }}" class="btn-dark-custom" style="padding:7px 16px; border-color: rgba(16,185,129,0.45);" title="Download Complete Diet Protocols Excel Report for All Members">
+      <i class="fa-solid fa-file-excel text-emerald-400 me-1"></i> Export All Diet Protocols (.xlsx)
+    </a>
+    {% if selected_member and diet_plan %}
     <a href="{{ url_for('admin.member_diet_pdf', member_id=selected_member.id) }}" target="_blank"
        class="btn-dark-custom" style="padding:7px 14px;font-size:12.5px">
       <i class="fa-solid fa-eye" style="color:var(--orange-bright)"></i> Inspect PDF
@@ -21,8 +24,8 @@
        class="btn-primary-custom" style="padding:7px 14px;font-size:12.5px">
       <i class="fa-solid fa-download"></i> Download PDF
     </a>
+    {% endif %}
   </div>
-  {% endif %}
 </div>
 
 <div class="row g-4">

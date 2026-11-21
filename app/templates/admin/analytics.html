@@ -3,6 +3,20 @@
 {% block page_title %}<i class="fa-solid fa-chart-line" style="color:var(--orange)"></i> Attendance & Risk Analytics{% endblock %}
 
 {% block content %}
+<!-- Top Header & Action Bar -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <p style="color:var(--text-muted);font-size:13.5px;margin:0">
+      Gym-wide predictive churn intelligence, peak attendance patterns, and member retention pipelines.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.export_retention_report') }}" class="btn-dark-custom" style="padding:8px 18px; border-color: rgba(220,38,38,0.45);" title="Download AI Retention & Churn Risk Intelligence Report (.xlsx)">
+      <i class="fa-solid fa-file-excel text-danger me-1"></i> Export Retention Intelligence (.xlsx)
+    </a>
+  </div>
+</div>
+
 <div class="row g-4 mb-4">
   <!-- Peak Check-in Hours -->
   <div class="col-lg-6">
