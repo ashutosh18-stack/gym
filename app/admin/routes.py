@@ -570,18 +570,19 @@ def export_transactions():
 @login_required
 @role_required('admin')
 def export_members():
+    """
+    Exports strictly the gym performance status and analytics of all members:
+    workout consistency, goal completion rate, consistency grade, vitals,
+    diet adherence, and actionable AI trainer diagnosis.
+    """
     try:
-        from app.services.excel_service import export_master_report_excel
-        # Export all active and archived members (excluding admin accounts)
+        from app.services.excel_service import export_member_performance_excel
         members = User.query.filter_by(role='member').order_by(User.id.asc()).all()
         if not members:
             members = User.query.order_by(User.id.asc()).all()
 
-        payments = Payment.query.order_by(Payment.due_date.desc()).all()
-        attendances = Attendance.query.order_by(Attendance.check_in_date.desc(), Attendance.check_in_time.desc()).limit(2000).all()
-
-        excel_stream = export_master_report_excel(members, payments=payments, attendances=attendances)
-        filename = f"MuscleVault_Master_Report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        excel_stream = export_member_performance_excel(members)
+        filename = f"MuscleVault_Member_Performance_Analysis_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
         return send_file(
             excel_stream,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -589,7 +590,7 @@ def export_members():
             download_name=filename
         )
     except Exception as e:
-        flash(f'Export error: {str(e)}', 'danger')
+        flash(f'Performance export error: {str(e)}', 'danger')
         return redirect(url_for('admin.members_list'))
 
 
@@ -597,11 +598,19 @@ def export_members():
 @login_required
 @role_required('admin')
 def export_attendance():
+    """
+    Exports dedicated comprehensive Attendance Excel Report on all members:
+    Member-wise attendance statistics, complete check-in logs, and slot breakdown.
+    """
     try:
-        from app.services.excel_service import export_attendance_excel
+        from app.services.excel_service import export_attendance_report_excel
+        members = User.query.filter_by(role='member').order_by(User.id.asc()).all()
+        if not members:
+            members = User.query.order_by(User.id.asc()).all()
         attendances = Attendance.query.order_by(Attendance.check_in_date.desc(), Attendance.check_in_time.desc()).all()
-        excel_stream = export_attendance_excel(attendances)
-        filename = f"MuscleVault_Attendance_Logs_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+
+        excel_stream = export_attendance_report_excel(members, attendances=attendances)
+        filename = f"MuscleVault_All_Members_Attendance_Report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
         return send_file(
             excel_stream,
             mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -609,8 +618,37 @@ def export_attendance():
             download_name=filename
         )
     except Exception as e:
-        flash(f'Export error: {str(e)}', 'danger')
+        flash(f'Attendance export error: {str(e)}', 'danger')
         return redirect(url_for('admin.attendance_hub'))
+
+
+@admin_bp.route('/reports/export-all')
+@login_required
+@role_required('admin')
+def export_master_report():
+    """
+    Exports full master intelligence workbook containing all gym performance,
+    member attendance roster, financial ledger, and check-in history.
+    """
+    try:
+        from app.services.excel_service import export_master_report_excel
+        members = User.query.filter_by(role='member').order_by(User.id.asc()).all()
+        if not members:
+            members = User.query.order_by(User.id.asc()).all()
+        payments = Payment.query.order_by(Payment.due_date.desc()).all()
+        attendances = Attendance.query.order_by(Attendance.check_in_date.desc(), Attendance.check_in_time.desc()).all()
+
+        excel_stream = export_master_report_excel(members, payments=payments, attendances=attendances)
+        filename = f"MuscleVault_Master_Comprehensive_Report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        return send_file(
+            excel_stream,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f'Master export error: {str(e)}', 'danger')
+        return redirect(url_for('admin.dashboard'))
 
 
 @admin_bp.route('/receipt/<int:payment_id>/view')

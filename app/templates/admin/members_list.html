@@ -39,11 +39,16 @@
     {% endif %}
   </form>
 
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     <a href="{{ url_for('admin.export_members') }}" class="btn-dark-custom"
-       title="Export full member roster to Excel">
-      <i class="fa-solid fa-file-excel" style="color:var(--orange-bright)"></i>
-      <span>Export Excel</span>
+       title="Download Gym Performance Status Analysis Report (.xlsx) for all members" style="border-color: rgba(16,185,129,0.45);">
+      <i class="fa-solid fa-chart-line text-emerald-400"></i>
+      <span>Export Performance Status Analysis</span>
+    </a>
+    <a href="{{ url_for('admin.export_attendance') }}" class="btn-dark-custom"
+       title="Download Comprehensive Attendance Report of All Members (.xlsx)" style="border-color: rgba(59,130,246,0.45);">
+      <i class="fa-solid fa-clipboard-user text-blue-400"></i>
+      <span>All Members Attendance Report</span>
     </a>
     <a href="{{ url_for('admin.add_member') }}" class="btn-primary-custom">
       <i class="fa-solid fa-user-plus"></i> Add Athlete
