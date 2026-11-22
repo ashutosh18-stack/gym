@@ -71,3 +71,9 @@ coverage.xml
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Cloudflare Tunnel Binary & Logs
+cloudflared.exe
+*.exe
+cloudflared.log
+live_url.txt
