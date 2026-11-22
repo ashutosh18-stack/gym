@@ -175,7 +175,7 @@
         {% set current_allergies = (selected_member.allergies or '').split(',') if selected_member else [] %}
         <div class="p-3 rounded-3 mb-4" style="background:rgba(255,85,0,0.05);border:1px solid rgba(255,85,0,0.25)">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <label class="admin-form-label m-0 fw-bold" style="color:#FFFFFF;font-size:13px">
+            <label class="admin-form-label m-0 fw-bold" style="color:var(--text-main);font-size:13px">
               <i class="fa-solid fa-shield-virus text-warning me-1"></i> Allergies & Intolerances
             </label>
           </div>
@@ -185,39 +185,39 @@
 
           <!-- Common Allergy Multi-Checkbox Chips -->
           <div class="d-flex flex-wrap gap-2 mb-3">
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="lactose" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'lactose' in current_allergies %}checked{% endif %}>
               <span>🥛 Lactose / Dairy</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="gluten" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'gluten' in current_allergies %}checked{% endif %}>
               <span>🌾 Gluten / Wheat</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="nuts" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'nuts' in current_allergies %}checked{% endif %}>
               <span>🥜 Peanuts & Nuts</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="eggs" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'eggs' in current_allergies %}checked{% endif %}>
               <span>🍳 Egg Sensitivity</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="soy" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'soy' in current_allergies %}checked{% endif %}>
               <span>🌱 Soy / Soya</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="seafood" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'seafood' in current_allergies %}checked{% endif %}>
               <span>🐟 Fish / Seafood</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="acidity" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'acidity' in current_allergies %}checked{% endif %}>
               <span>🔥 Acidity / GERD</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="bloating" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'bloating' in current_allergies %}checked{% endif %}>
               <span>💨 Bloating / Gas</span>
             </label>
-            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
+            <label class="btn btn-sm d-flex align-items-center gap-1 text-nowrap" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);font-size:11.5px;border-radius:20px;padding:4px 10px;cursor:pointer">
               <input type="checkbox" name="allergies" value="diabetic" class="form-check-input m-0" style="accent-color:var(--orange)" {% if 'diabetic' in current_allergies %}checked{% endif %}>
               <span>🩸 Low Glycemic / Sugar</span>
             </label>
@@ -261,7 +261,7 @@
       <div class="col-sm-6 col-md-3">
         <div class="admin-card text-center p-3">
           <div class="kpi-label">Protein</div>
-          <div style="font-size:28px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">
+          <div style="font-size:28px;font-weight:900;color:var(--text-main);font-family:'Outfit',sans-serif">
             {{ "{:,.0f}".format(diet_plan.protein_g) }}g
           </div>
           <div style="font-size:11.5px;color:var(--text-muted)">{{ "{:.0f}".format((diet_plan.protein_g * 4 / diet_plan.target_calories) * 100) }}% target</div>
@@ -270,7 +270,7 @@
       <div class="col-sm-6 col-md-3">
         <div class="admin-card text-center p-3">
           <div class="kpi-label">Carbs</div>
-          <div style="font-size:28px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">
+          <div style="font-size:28px;font-weight:900;color:var(--text-main);font-family:'Outfit',sans-serif">
             {{ "{:,.0f}".format(diet_plan.carbs_g) }}g
           </div>
           <div style="font-size:11.5px;color:var(--text-muted)">{{ "{:.0f}".format((diet_plan.carbs_g * 4 / diet_plan.target_calories) * 100) }}% target</div>
@@ -279,7 +279,7 @@
       <div class="col-sm-6 col-md-3">
         <div class="admin-card text-center p-3">
           <div class="kpi-label">Fats</div>
-          <div style="font-size:28px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">
+          <div style="font-size:28px;font-weight:900;color:var(--text-main);font-family:'Outfit',sans-serif">
             {{ "{:,.0f}".format(diet_plan.fats_g) }}g
           </div>
           <div style="font-size:11.5px;color:var(--text-muted)">{{ "{:.0f}".format((diet_plan.fats_g * 9 / diet_plan.target_calories) * 100) }}% target</div>
@@ -311,7 +311,7 @@
           <span style="width:30px;height:30px;border-radius:8px;background:rgba(16,185,129,0.2);color:#10B981;display:flex;align-items:center;justify-content:center;font-size:14px">
             <i class="fa-solid fa-shield-virus"></i>
           </span>
-          <span style="font-weight:800;color:#FFFFFF;font-size:14px">Allergy-Safe & Symptom Protected Protocol</span>
+          <span style="font-weight:800;color:var(--text-main);font-size:14px">Allergy-Safe & Symptom Protected Protocol</span>
         </div>
         <span class="badge" style="background:rgba(16,185,129,0.18);color:#10B981;border:1px solid rgba(16,185,129,0.3);font-size:11px">Hypoallergenic Adapted</span>
       </div>
@@ -319,7 +319,7 @@
         {% if selected_member.allergies %}
           {% for alg in selected_member.allergies.split(',') %}
             {% if alg.strip() %}
-            <span class="badge" style="background:rgba(255,255,255,0.08);color:#E2E2EA;border:1px solid rgba(255,255,255,0.15);font-size:11.5px;padding:5px 10px">
+            <span class="badge" style="background:rgba(255,255,255,0.08);color:var(--text-main);border:1px solid rgba(255,255,255,0.15);font-size:11.5px;padding:5px 10px">
               <i class="fa-solid fa-check text-success me-1"></i> {{ alg|replace('_', ' ')|capitalize }} Safe
             </span>
             {% endif %}
@@ -327,7 +327,7 @@
         {% endif %}
       </div>
       {% if selected_member.allergy_symptoms %}
-      <div class="mt-2 p-2 rounded-2" style="background:rgba(0,0,0,0.3);font-size:12px;color:var(--text-muted)">
+      <div class="mt-2 p-2 rounded-2" style="background:rgba(0,0,0,0.04);font-size:12px;color:var(--text-muted)">
         <strong style="color:var(--orange-bright)"><i class="fa-solid fa-keyboard me-1"></i> Custom Symptoms / Notes:</strong> {{ selected_member.allergy_symptoms }}
       </div>
       {% endif %}
@@ -351,7 +351,7 @@
               <span class="badge font-monospace" style="background:rgba(255,85,0,0.2);color:var(--orange-bright);font-size:12px;font-weight:700">
                 {{ meal.time }}
               </span>
-              <span style="font-weight:700;color:#FFFFFF;font-size:15px">{{ meal.title }}</span>
+              <span style="font-weight:700;color:var(--text-main);font-size:15px">{{ meal.title }}</span>
               <span class="badge" style="background:var(--bg-input);color:var(--text-muted);font-size:11px">
                 {{ meal.badge }}
               </span>
@@ -385,7 +385,7 @@
       <div class="icon" style="font-size:40px;color:var(--orange-bright);margin-bottom:12px">
         <i class="fa-solid fa-utensils"></i>
       </div>
-      <h4 style="color:#FFFFFF;font-weight:700">No Diet Protocol Assigned</h4>
+      <h4 style="color:var(--text-main);font-weight:700">No Diet Protocol Assigned</h4>
       <p style="color:var(--text-muted);max-width:440px;margin:0 auto 18px;font-size:13px">
         Use the metrics calculator on the left to generate an AI nutritional protocol tailored to {{ selected_member.user.name if selected_member else 'this athlete' }}.
       </p>

@@ -5,7 +5,7 @@
 <!-- Welcome & Action Header -->
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
   <div>
-    <h1 style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:#FFFFFF;margin:0">
+    <h1 style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:var(--text-main);margin:0">
       Welcome, {{ current_user.name.split()[0] }}
     </h1>
     <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">
@@ -17,14 +17,14 @@
   <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
     {% if today_attendances %}
       {% for att in today_attendances %}
-      <div class="badge" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#E2E2EA;padding:8px 12px;font-size:12px;border-radius:10px">
+      <div class="badge" style="background:rgba(0,0,0,0.04);border:1px solid rgba(255,255,255,0.15);color:var(--text-main);padding:8px 12px;font-size:12px;border-radius:10px">
         <i class="fa-solid fa-circle-check text-success me-1"></i> {{ att.session_period }}: {{ att.check_in_time.strftime('%I:%M %p') }}
       </div>
       {% endfor %}
     {% endif %}
 
     {% if not active_session %}
-    <button type="button" class="checkin-btn" style="opacity:0.6;background:#1B1B24;color:var(--text-muted);box-shadow:none;cursor:not-allowed" onclick="alert('Attendance session is currently inactive. Please ask front desk to launch today\'s session.')">
+    <button type="button" class="checkin-btn" style="opacity:0.6;background:#F1F5F9;color:var(--text-muted);box-shadow:none;cursor:not-allowed" onclick="alert('Attendance session is currently inactive. Please ask front desk to launch today\'s session.')">
       <i class="fa-solid fa-lock" style="font-size:15px"></i>
       <span>Session Inactive</span>
     </button>
@@ -50,7 +50,7 @@
         <i class="fa-solid fa-file-invoice-dollar"></i>
       </div>
       <div>
-        <div style="font-size:15px;font-weight:700;color:#FFFFFF">Membership Renewal Invoice Pending Settlement</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-main)">Membership Renewal Invoice Pending Settlement</div>
         <div style="font-size:13px;color:var(--text-muted)">
           MuscleVault issued your subscription invoice: <strong>{{ pending_payment.notes or 'Gym Membership' }}</strong> for <strong>&#8377;{{ "{:,.0f}".format(pending_payment.amount) }}</strong>.
           {% if is_expired %}<span style="color:var(--risk-high);font-weight:600">(Pass currently inactive)</span>{% endif %}
@@ -71,7 +71,7 @@
         <i class="fa-solid fa-circle-exclamation"></i>
       </div>
       <div>
-        <div style="font-size:15px;font-weight:700;color:#FFFFFF">Subscription Expired — Access Deactivated</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-main)">Subscription Expired — Access Deactivated</div>
         <div style="font-size:13px;color:var(--text-muted)">
           Your MuscleVault pass expired on <strong>{{ member.renewal_date.strftime('%d %b %Y') if member.renewal_date else 'Past' }}</strong>. You can renew online right now to immediately reactivate your membership!
         </div>
@@ -96,7 +96,7 @@
         <i class="fa-solid fa-bell"></i>
       </div>
       <div>
-        <div style="font-size:15.5px;font-weight:800;color:#FFFFFF">
+        <div style="font-size:15.5px;font-weight:800;color:var(--text-main)">
           Membership Renewal Reminder — {{ days_remaining }} Day{% if days_remaining != 1 %}s{% endif %} Remaining
         </div>
         <div style="font-size:13px;color:var(--text-muted);margin-top:2px">
@@ -122,7 +122,7 @@
           <div class="kpi-icon"><i class="fa-solid fa-id-card"></i></div>
           <div>
             <div class="kpi-label">Active Pass</div>
-            <div style="font-size:17px;font-weight:800;color:#FFFFFF">{{ member.plan.name if member.plan else 'No Plan' }}</div>
+            <div style="font-size:17px;font-weight:800;color:var(--text-main)">{{ member.plan.name if member.plan else 'No Plan' }}</div>
           </div>
         </div>
         {% if member.renewal_date %}
@@ -147,7 +147,7 @@
         <div class="kpi-icon"><i class="fa-solid fa-chart-simple"></i></div>
         <div>
           <div class="kpi-label">Weekly Velocity</div>
-          <div style="font-size:17px;font-weight:800;color:#FFFFFF">{{ week_visits }} / {{ member.weekly_visit_goal }} visits</div>
+          <div style="font-size:17px;font-weight:800;color:var(--text-main)">{{ week_visits }} / {{ member.weekly_visit_goal }} visits</div>
         </div>
       </div>
       <!-- Progress bar -->
@@ -275,7 +275,7 @@
         <i class="fa-solid fa-bell"></i>
       </div>
       <div>
-        <div style="font-size:15px;font-weight:700;color:#FFFFFF">You have {{ notif_count }} unread communication{{ 's' if notif_count != 1 }}</div>
+        <div style="font-size:15px;font-weight:700;color:var(--text-main)">You have {{ notif_count }} unread communication{{ 's' if notif_count != 1 }}</div>
         <div style="font-size:13px;color:var(--text-muted)">From the MuscleVault operations team</div>
       </div>
     </div>

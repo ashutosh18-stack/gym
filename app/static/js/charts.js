@@ -1,24 +1,24 @@
 /**
  * charts.js — MuscleVault AI Chart Configurations
- * Stealth Minimalist Black + Neon Orange Visual Architecture
+ * High-Contrast Modern Light Theme Architecture
  */
 
 // ─── Shared Chart.js Defaults ─────────────────────────────────
 if (typeof Chart !== 'undefined') {
   Chart.defaults.font.family = "'Inter', sans-serif";
-  Chart.defaults.color = '#8E8EA0';
+  Chart.defaults.color = '#64748B';
 }
 
 const COLORS = {
   orange:       '#FF5500',
-  orangeBright: '#FF6E00',
-  orangeLight:  '#FFA04D',
-  orangeDark:   '#CC4400',
-  red:          '#FF3333',
-  yellow:       '#FF8800',
-  green:        '#10B981',
-  charcoal:     '#22222E',
-  grid:         '#1c1c28',
+  orangeBright: '#EA580C',
+  orangeLight:  '#F97316',
+  orangeDark:   '#C2410C',
+  red:          '#DC2626',
+  yellow:       '#D97706',
+  green:        '#059669',
+  charcoal:     '#0F172A',
+  grid:         '#E2E8F0',
 };
 
 function hexToRgba(hex, alpha) {
@@ -39,16 +39,16 @@ function initChurnTrendChart(canvasId, labels, data) {
       datasets: [{
         label: 'Churn Rate %',
         data: data,
-        borderColor: COLORS.orange,
+        borderColor: COLORS.orangeBright,
         backgroundColor: hexToRgba(COLORS.orange, 0.12),
         borderWidth: 2.5,
         pointBackgroundColor: COLORS.orangeBright,
-        pointBorderColor: '#0a0a0d',
+        pointBorderColor: '#FFFFFF',
         pointBorderWidth: 2,
         pointRadius: 5,
         pointHoverRadius: 8,
         pointHoverBackgroundColor: '#FFFFFF',
-        pointHoverBorderColor: COLORS.orange,
+        pointHoverBorderColor: COLORS.orangeBright,
         fill: true,
         tension: 0.35,
       }]
@@ -60,8 +60,8 @@ function initChurnTrendChart(canvasId, labels, data) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121217',
-          borderColor: COLORS.orange,
+          backgroundColor: '#0F172A',
+          borderColor: COLORS.orangeBright,
           borderWidth: 1,
           titleColor: '#FFFFFF',
           bodyColor: '#FFA04D',
@@ -75,12 +75,12 @@ function initChurnTrendChart(canvasId, labels, data) {
       scales: {
         x: {
           grid: { color: COLORS.grid },
-          ticks: { color: '#8E8EA0', font: { size: 11 } }
+          ticks: { color: '#64748B', font: { size: 11 } }
         },
         y: {
           grid: { color: COLORS.grid },
           ticks: {
-            color: '#8E8EA0',
+            color: '#64748B',
             font: { size: 11 },
             callback: v => v + '%'
           },
@@ -103,10 +103,10 @@ function initRiskDoughnutChart(canvasId, high, medium, low) {
         data: [high, medium, low],
         backgroundColor: [
           hexToRgba(COLORS.red, 0.9),
-          hexToRgba(COLORS.orange, 0.9),
+          hexToRgba(COLORS.yellow, 0.9),
           hexToRgba(COLORS.green, 0.85),
         ],
-        borderColor: ['#0d0d12'],
+        borderColor: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
         borderWidth: 3,
         hoverOffset: 6,
       }]
@@ -119,19 +119,19 @@ function initRiskDoughnutChart(canvasId, high, medium, low) {
         legend: {
           position: 'bottom',
           labels: {
-            color: '#8E8EA0',
+            color: '#475569',
             padding: 16,
-            font: { size: 12 },
+            font: { size: 12, weight: 600 },
             usePointStyle: true,
             pointStyleWidth: 10,
           }
         },
         tooltip: {
-          backgroundColor: '#121217',
-          borderColor: 'rgba(255, 85, 0, 0.4)',
+          backgroundColor: '#0F172A',
+          borderColor: 'rgba(234, 88, 12, 0.4)',
           borderWidth: 1,
           titleColor: '#FFFFFF',
-          bodyColor: '#8E8EA0',
+          bodyColor: '#E2E8F0',
         }
       }
     }
@@ -151,8 +151,8 @@ function initAttendanceBarChart(canvasId, labels, data) {
         data: data,
         backgroundColor: data.map(v =>
           v === 0 ? hexToRgba(COLORS.red, 0.25) :
-          v >= 3  ? hexToRgba(COLORS.orange, 0.85) :
-                    hexToRgba(COLORS.orangeDark, 0.6)
+          v >= 3  ? hexToRgba(COLORS.orangeBright, 0.85) :
+                    hexToRgba(COLORS.orange, 0.6)
         ),
         borderColor: data.map(v =>
           v === 0 ? COLORS.red :
@@ -170,8 +170,8 @@ function initAttendanceBarChart(canvasId, labels, data) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121217',
-          borderColor: COLORS.orange,
+          backgroundColor: '#0F172A',
+          borderColor: COLORS.orangeBright,
           borderWidth: 1,
           callbacks: {
             label: ctx => ` ${ctx.parsed.y} visit${ctx.parsed.y !== 1 ? 's' : ''}`
@@ -179,10 +179,10 @@ function initAttendanceBarChart(canvasId, labels, data) {
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#8E8EA0', font: { size: 10 } } },
+        x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 10 } } },
         y: {
           grid: { color: COLORS.grid },
-          ticks: { color: '#8E8EA0', stepSize: 1 },
+          ticks: { color: '#64748B', stepSize: 1 },
           beginAtZero: true,
           max: 7,
         }
@@ -220,14 +220,14 @@ function initPeakHoursChart(canvasId, labels, data) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121217',
-          borderColor: COLORS.orange,
+          backgroundColor: '#0F172A',
+          borderColor: COLORS.orangeBright,
           borderWidth: 1,
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#8E8EA0', font: { size: 11 } } },
-        y: { grid: { color: COLORS.grid }, ticks: { color: '#8E8EA0' }, beginAtZero: true }
+        x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 11 } } },
+        y: { grid: { color: COLORS.grid }, ticks: { color: '#64748B' }, beginAtZero: true }
       }
     }
   });
@@ -264,8 +264,8 @@ function initDayOfWeekChart(canvasId, labels, data) {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#8E8EA0' } },
-        y: { grid: { color: COLORS.grid }, ticks: { color: '#8E8EA0' }, beginAtZero: true }
+        x: { grid: { display: false }, ticks: { color: '#64748B' } },
+        y: { grid: { color: COLORS.grid }, ticks: { color: '#64748B' }, beginAtZero: true }
       }
     }
   });
@@ -299,17 +299,17 @@ function initPlanChurnChart(canvasId, labels, churnPcts) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121217',
-          borderColor: COLORS.orange,
+          backgroundColor: '#0F172A',
+          borderColor: COLORS.orangeBright,
           borderWidth: 1,
           callbacks: { label: ctx => ` Churn: ${ctx.parsed.y}%` }
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#8E8EA0' } },
+        x: { grid: { display: false }, ticks: { color: '#64748B' } },
         y: {
           grid: { color: COLORS.grid },
-          ticks: { color: '#8E8EA0', callback: v => v + '%' },
+          ticks: { color: '#64748B', callback: v => v + '%' },
           beginAtZero: true,
         }
       }
@@ -328,11 +328,11 @@ function initMemberVisitsChart(canvasId, labels, data) {
       datasets: [{
         label: 'Visits',
         data: data,
-        borderColor: COLORS.orange,
+        borderColor: COLORS.orangeBright,
         backgroundColor: hexToRgba(COLORS.orange, 0.12),
         borderWidth: 2.5,
         pointBackgroundColor: COLORS.orangeBright,
-        pointBorderColor: '#0a0a0d',
+        pointBorderColor: '#FFFFFF',
         pointBorderWidth: 2,
         pointRadius: 5,
         fill: true,
@@ -345,8 +345,8 @@ function initMemberVisitsChart(canvasId, labels, data) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121217',
-          borderColor: COLORS.orange,
+          backgroundColor: '#0F172A',
+          borderColor: COLORS.orangeBright,
           borderWidth: 1,
           callbacks: {
             label: ctx => ` ${ctx.parsed.y} visit${ctx.parsed.y !== 1 ? 's' : ''}`
@@ -354,10 +354,10 @@ function initMemberVisitsChart(canvasId, labels, data) {
         }
       },
       scales: {
-        x: { grid: { color: COLORS.grid }, ticks: { color: '#8E8EA0', font: { size: 11 } } },
+        x: { grid: { color: COLORS.grid }, ticks: { color: '#64748B', font: { size: 11 } } },
         y: {
           grid: { color: COLORS.grid },
-          ticks: { color: '#8E8EA0', stepSize: 1 },
+          ticks: { color: '#64748B', stepSize: 1 },
           beginAtZero: true,
         }
       }
@@ -367,7 +367,7 @@ function initMemberVisitsChart(canvasId, labels, data) {
 
 // ─── Confetti Animation (Neon Orange Athletic Theme) ─────────── 
 function triggerConfetti() {
-  const colors = ['#FF5500', '#FF7700', '#FFA04D', '#FFFFFF', '#FF3D00'];
+  const colors = ['#FF5500', '#FF7700', '#FFA04D', '#EA580C', '#FF3D00'];
   for (let i = 0; i < 50; i++) {
     setTimeout(() => {
       const el = document.createElement('div');

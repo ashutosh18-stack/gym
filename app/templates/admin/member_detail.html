@@ -14,7 +14,7 @@
       {{ member.user.name[0].upper() }}
     </div>
     <div>
-      <h2 style="margin:0;font-size:22px;color:#FFFFFF">{{ member.user.name }}</h2>
+      <h2 style="margin:0;font-size:22px;color:var(--text-main)">{{ member.user.name }}</h2>
       <div style="font-size:12.5px;color:var(--text-muted)">{{ member.user.email }} · <span style="font-family:'JetBrains Mono',monospace;color:var(--orange-light)">MV-{{ '%04d'|format(member.id) }}</span></div>
     </div>
     {% if prediction %}
@@ -54,17 +54,17 @@
         </div>
         <div>
           <div class="admin-form-label">Subscription Tier</div>
-          <span style="font-weight:700;color:#FFFFFF;font-size:15px">{{ member.plan.name if member.plan else 'No Active Plan' }}</span>
+          <span style="font-weight:700;color:var(--text-main);font-size:15px">{{ member.plan.name if member.plan else 'No Active Plan' }}</span>
           {% if member.plan %}<span style="color:var(--orange-bright);font-size:12.5px;font-weight:600"> — &#8377;{{ "{:,.0f}".format(member.plan.price) }} ({{ member.plan.duration_days }} days)</span>{% endif %}
         </div>
         <div>
           <div class="admin-form-label">Enrollment Date</div>
-          <span style="color:#FFFFFF">{{ member.join_date.strftime('%B %d, %Y') if member.join_date else '—' }}</span>
+          <span style="color:var(--text-main)">{{ member.join_date.strftime('%B %d, %Y') if member.join_date else '—' }}</span>
           <span style="color:var(--text-muted);font-size:12px"> ({{ member.tenure_months }} mos tenure)</span>
         </div>
         <div>
           <div class="admin-form-label">Renewal Due</div>
-          <span style="color:#FFFFFF">{{ member.renewal_date.strftime('%B %d, %Y') if member.renewal_date else '—' }}</span>
+          <span style="color:var(--text-main)">{{ member.renewal_date.strftime('%B %d, %Y') if member.renewal_date else '—' }}</span>
           {% if member.days_remaining is not none %}
           <span style="color:{% if member.days_remaining <= 7 %}var(--risk-high){% elif member.days_remaining <= 14 %}var(--risk-medium){% else %}var(--risk-low){% endif %};font-size:12px;font-weight:700">
             ({{ member.days_remaining }} days left)
@@ -74,12 +74,12 @@
         {% if member.phone %}
         <div>
           <div class="admin-form-label">Phone</div>
-          <span style="color:#FFFFFF;font-family:'JetBrains Mono',monospace">{{ member.phone }}</span>
+          <span style="color:var(--text-main);font-family:'JetBrains Mono',monospace">{{ member.phone }}</span>
         </div>
         {% endif %}
         <div>
           <div class="admin-form-label">Target Weekly Velocity</div>
-          <span style="color:#FFFFFF">{{ member.weekly_visit_goal }} visits / week</span>
+          <span style="color:var(--text-main)">{{ member.weekly_visit_goal }} visits / week</span>
         </div>
       </div>
     </div>
@@ -221,7 +221,7 @@
           <i class="fa-solid fa-triangle-exclamation"></i> Model Drivers
         </div>
         {% for reason in prediction.top_reason.split(' | ') %}
-        <div style="font-size:12.5px;color:#FFFFFF;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;gap:8px">
+        <div style="font-size:12.5px;color:var(--text-main);padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;gap:8px">
           <span style="color:var(--orange-bright)">▸</span> {{ reason }}
         </div>
         {% endfor %}
@@ -318,7 +318,7 @@
           <tbody>
             {% for payment in payments %}
             <tr>
-              <td style="font-weight:700;color:#FFFFFF">&#8377;{{ "{:,.0f}".format(payment.amount) }}</td>
+              <td style="font-weight:700;color:var(--text-main)">&#8377;{{ "{:,.0f}".format(payment.amount) }}</td>
               <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted)">
                 {{ payment.transaction_id or 'TXN-' ~ '%06d'|format(payment.id) }}
               </td>
@@ -368,7 +368,7 @@
             <span class="badge" style="background:rgba(255,85,0,0.18);color:var(--orange-bright);font-size:11px;font-weight:700">
               {{ action.action_type|replace('_',' ')|title }}
             </span>
-            <p style="margin:8px 0 0;font-size:13px;color:#FFFFFF">{{ action.message[:140] }}{% if action.message|length > 140 %}...{% endif %}</p>
+            <p style="margin:8px 0 0;font-size:13px;color:var(--text-main)">{{ action.message[:140] }}{% if action.message|length > 140 %}...{% endif %}</p>
           </div>
           <div style="text-align:right;font-size:11px;color:var(--text-muted);white-space:nowrap;margin-left:16px">
             {{ action.sent_on.strftime('%b %d, %Y') if action.sent_on else '—' }}<br>
@@ -387,7 +387,7 @@
       </div>
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
-          <div style="font-size:14px;font-weight:700;color:#FFFFFF">Expel Athlete Account</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text-main)">Expel Athlete Account</div>
           <div style="font-size:12.5px;color:var(--text-muted)">Permanently removes athlete vitals, attendance logs, and predictions.</div>
         </div>
         <form action="{{ url_for('admin.delete_member', member_id=member.id) }}" method="post"
@@ -416,7 +416,7 @@
         {{ action_form.hidden_tag() }}
         <div class="modal-body">
           <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px">
-            Dispatching intervention to <strong style="color:#FFFFFF">{{ member.user.name }}</strong>
+            Dispatching intervention to <strong style="color:var(--text-main)">{{ member.user.name }}</strong>
           </p>
           <div class="admin-form-group">
             <label class="admin-form-label">Engagement Channel</label>

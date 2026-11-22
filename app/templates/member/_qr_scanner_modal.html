@@ -3,7 +3,7 @@
      ══════════════════════════════════════════════════════════════════ -->
 <div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered" style="max-width:440px">
-    <div class="modal-content" style="background:#09090D;border:1px solid rgba(255,85,0,0.5);border-radius:24px;overflow:hidden;box-shadow:0 0 50px rgba(255,85,0,0.35)">
+    <div class="modal-content" style="background:var(--bg-card);border:1px solid rgba(255,85,0,0.5);border-radius:24px;overflow:hidden;box-shadow:0 0 50px rgba(255,85,0,0.35)">
       
       <!-- Modal Header -->
       <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08);background:linear-gradient(180deg, rgba(255,85,0,0.12) 0%, rgba(255,85,0,0.02) 100%);padding:18px 24px">
@@ -12,7 +12,7 @@
             <i class="fa-solid fa-qrcode"></i>
           </div>
           <div>
-            <h5 class="modal-title m-0" id="cameraScannerModalLabel" style="font-family:'Outfit',sans-serif;font-weight:900;color:#FFFFFF;font-size:18px;letter-spacing:0.5px">
+            <h5 class="modal-title m-0" id="cameraScannerModalLabel" style="font-family:'Outfit',sans-serif;font-weight:900;color:var(--text-main);font-size:18px;letter-spacing:0.5px">
               MuscleVault Scanner
             </h5>
             <div style="font-size:12px;color:var(--text-muted)">Point camera at counter screen · 50m geofence</div>
@@ -22,7 +22,7 @@
       </div>
 
       <!-- Modal Body -->
-      <div class="modal-body p-4 text-center" style="background:#09090D">
+      <div class="modal-body p-4 text-center" style="background:var(--bg-card)">
 
         <!-- Geofence Proximity Status Pill -->
         <div id="gpsStatusBox" class="mb-3 px-3 py-2 rounded-pill d-inline-flex align-items-center gap-2" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);font-size:12px;color:var(--text-muted);transition:all 0.3s ease">
@@ -40,7 +40,7 @@
             <div class="spinner-border mb-3" style="color:var(--orange);width:40px;height:40px;border-width:3px" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
-            <div style="font-size:14px;color:#FFFFFF;font-weight:700">Connecting Camera...</div>
+            <div style="font-size:14px;color:var(--text-main);font-weight:700">Connecting Camera...</div>
             <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Tap 'Allow' if your browser prompts for permission.</div>
           </div>
 
@@ -66,7 +66,7 @@
           </div>
 
           <!-- Camera Switch Toggle Button -->
-          <button type="button" class="btn btn-sm btn-dark" style="border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#E2E2EA;border-radius:10px;font-size:12px;padding:5px 12px" onclick="toggleCameraSwitch()">
+          <button type="button" class="btn btn-sm btn-dark" style="border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.04);color:var(--text-main);border-radius:10px;font-size:12px;padding:5px 12px" onclick="toggleCameraSwitch()">
             <i class="fa-solid fa-camera-rotate me-1" style="color:var(--orange)"></i> Flip
           </button>
         </div>
@@ -104,7 +104,7 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.3);justify-content:space-between;padding:12px 24px">
+      <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.04);justify-content:space-between;padding:12px 24px">
         <span style="font-size:12px;color:var(--text-dim)"><i class="fa-solid fa-shield-halved me-1"></i> MuscleVault AI Auto-Detect</span>
         <button type="button" class="btn-dark-custom" onclick="closeQrScannerModal()" style="padding:6px 16px;font-size:13px">Cancel</button>
       </div>
@@ -118,20 +118,20 @@
      ══════════════════════════════════════════════════════════════════ -->
 <div class="modal fade" id="sessionFullModal" tabindex="-1" aria-labelledby="sessionFullModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered" style="max-width:420px">
-    <div class="modal-content text-center p-4" style="background:#09090D;border:2px solid #EF4444;border-radius:26px;box-shadow:0 0 70px rgba(239,68,68,0.6)">
+    <div class="modal-content text-center p-4" style="background:var(--bg-card);border:2px solid #EF4444;border-radius:26px;box-shadow:0 0 70px rgba(239,68,68,0.6)">
 
       <div style="width:80px;height:80px;border-radius:50%;background:rgba(239,68,68,0.15);border:2px solid #EF4444;color:#EF4444;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:40px;box-shadow:0 0 35px rgba(239,68,68,0.5)">
         <i class="fa-solid fa-ban"></i>
       </div>
 
-      <h3 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin-bottom:6px;letter-spacing:-0.3px">
+      <h3 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:var(--text-main);margin-bottom:6px;letter-spacing:-0.3px">
         SESSION IS FULL!
       </h3>
       <p style="color:#F87171;font-size:15px;font-weight:700;margin-bottom:6px" id="sessionFullPeriodText">
         Morning Session — Capacity Reached
       </p>
       <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px;line-height:1.5">
-        Maximum <strong style="color:#FFFFFF">25 students</strong> per session slot has been reached.<br>
+        Maximum <strong style="color:var(--text-main)">25 students</strong> per session slot has been reached.<br>
         Please attend the next available session.
       </p>
 
@@ -161,7 +161,7 @@
         </p>
       </div>
 
-      <button type="button" class="btn-primary-custom w-100" style="padding:12px;font-size:15px;font-weight:800;border-radius:14px;background:rgba(239,68,68,0.15);border:1px solid #EF4444;color:#FFFFFF" onclick="closeSessionFullModal()">
+      <button type="button" class="btn-primary-custom w-100" style="padding:12px;font-size:15px;font-weight:800;border-radius:14px;background:rgba(239,68,68,0.15);border:1px solid #EF4444;color:#DC2626" onclick="closeSessionFullModal()">
         <i class="fa-solid fa-arrow-left me-2"></i>Go Back
       </button>
 
@@ -174,13 +174,13 @@
      ══════════════════════════════════════════════════════════════════ -->
 <div class="modal fade" id="attendanceSuccessModal" tabindex="-1" aria-labelledby="attendanceSuccessModalLabel" aria-hidden="true" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered" style="max-width:400px">
-    <div class="modal-content text-center p-4" style="background:#09090D;border:2px solid var(--orange);border-radius:26px;box-shadow:0 0 60px rgba(255,85,0,0.45)">
+    <div class="modal-content text-center p-4" style="background:var(--bg-card);border:2px solid var(--orange);border-radius:26px;box-shadow:0 0 60px rgba(255,85,0,0.45)">
       
       <div style="width:76px;height:76px;border-radius:50%;background:rgba(255,85,0,0.15);border:2px solid var(--orange);color:var(--orange-bright);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:36px;box-shadow:0 0 30px rgba(255,85,0,0.4)">
         <i class="fa-solid fa-circle-check"></i>
       </div>
 
-      <h3 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:900;color:#FFFFFF;margin-bottom:6px">
+      <h3 style="font-family:'Outfit',sans-serif;font-size:24px;font-weight:900;color:var(--text-main);margin-bottom:6px">
         ATTENDANCE CONFIRMED!
       </h3>
       <p style="color:var(--text-muted);font-size:13px;margin-bottom:18px">
@@ -190,7 +190,7 @@
       <div class="p-3 mb-4 rounded-3 text-start" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)">
         <div class="d-flex justify-content-between mb-2">
           <span style="color:var(--text-muted);font-size:13px">Workout Session:</span>
-          <strong id="successSessionTitle" style="color:#FFFFFF;font-size:13px">Morning Workout Session</strong>
+          <strong id="successSessionTitle" style="color:var(--text-main);font-size:13px">Morning Workout Session</strong>
         </div>
         <div class="d-flex justify-content-between mb-2">
           <span style="color:var(--text-muted);font-size:13px">Check-in Time:</span>
@@ -574,7 +574,7 @@ function showCameraNotice(msg) {
   if (alertEl) {
     alertEl.className = 'mt-3 alert alert-warning text-start d-block';
     alertEl.innerHTML = `
-      <div class="fw-bold mb-1" style="color:#FFFFFF">
+      <div class="fw-bold mb-1" style="color:var(--text-main)">
         <i class="fa-solid fa-camera-slash me-1" style="color:var(--orange)"></i> Camera Not Displaying?
       </div>
       <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">

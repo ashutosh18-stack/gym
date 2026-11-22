@@ -4,7 +4,7 @@
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
-    <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+    <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:var(--text-main);margin:0">
       <i class="fa-solid fa-bell me-2" style="color:var(--orange)"></i> Notifications & Communications
     </h1>
     <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">Official dispatches from MuscleVault coaches and desk</p>
@@ -23,7 +23,7 @@
           {% if not notif.is_read %}
           <div style="width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange);flex-shrink:0"></div>
           {% endif %}
-          <h4 style="margin:0;font-size:16px;font-weight:700;color:#FFFFFF">{{ notif.title }}</h4>
+          <h4 style="margin:0;font-size:16px;font-weight:700;color:var(--text-main)">{{ notif.title }}</h4>
         </div>
         <p style="margin:0 0 8px;font-size:14px;color:#D8D8E5;line-height:1.6">{{ notif.message }}</p>
         <span style="font-size:12px;color:var(--text-dim)">
@@ -50,7 +50,7 @@
   <div class="icon" style="font-size:48px;color:var(--orange-bright);margin-bottom:12px">
     <i class="fa-solid fa-bell-slash"></i>
   </div>
-  <h3 style="font-size:20px;font-weight:800;color:#FFFFFF;margin-bottom:6px">All Caught Up</h3>
+  <h3 style="font-size:20px;font-weight:800;color:var(--text-main);margin-bottom:6px">All Caught Up</h3>
   <p style="color:var(--text-muted);font-size:14px">No active notifications or messages at this time.</p>
 </div>
 {% endif %}

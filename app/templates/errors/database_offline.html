@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
     :root {
-      --bg: #09090D;
-      --card-bg: #121218;
-      --card-border: #232330;
-      --text-main: #F4F4F8;
-      --text-muted: #8E8EA8;
+      --bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --card-border: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
       --orange-start: #FF6E00;
-      --orange-end: #FF3D00;
+      --orange-end: #EA580C;
       --red-accent: #EF4444;
       --green-accent: #10B981;
       --blue-accent: #3B82F6;
@@ -140,7 +140,7 @@
       font-size: 30px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #FFFFFF;
+      color: var(--text-main);
       margin-bottom: 10px;
     }
 
@@ -156,8 +156,8 @@
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 12px;
       margin-bottom: 28px;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid #1C1C26;
+      background: #F1F5F9;
+      border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 14px 16px;
       text-align: left;
@@ -174,21 +174,21 @@
       text-transform: uppercase;
       font-weight: 700;
       letter-spacing: 0.05em;
-      color: #6C6C82;
+      color: #64748B;
     }
 
     .meta-value {
       font-size: 13px;
       font-weight: 600;
-      color: #E2E2EA;
+      color: var(--text-main);
       font-family: monospace;
       word-break: break-all;
     }
 
     .instructions-box {
       text-align: left;
-      background: #171720;
-      border: 1px solid #282838;
+      background: #F8FAFC;
+      border: 1px solid var(--card-border);
       border-radius: 14px;
       padding: 20px;
       margin-bottom: 28px;
@@ -197,7 +197,7 @@
     .instructions-title {
       font-size: 13px;
       font-weight: 700;
-      color: #E2E2EA;
+      color: var(--text-main);
       text-transform: uppercase;
       letter-spacing: 0.05em;
       margin-bottom: 14px;
@@ -217,7 +217,7 @@
       align-items: flex-start;
       gap: 12px;
       font-size: 14px;
-      color: #C0C0D4;
+      color: var(--text-muted);
       line-height: 1.45;
     }
 

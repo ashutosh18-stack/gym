@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <style>
     body {
-      background: #060608;
-      color: #F4F4F7;
+      background: var(--bg-body);
+      color: var(--text-main);
       min-height: 100vh;
       margin: 0;
       padding: 0;
@@ -25,7 +25,7 @@
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid var(--border-subtle);
-      background: rgba(13, 13, 18, 0.85);
+      background:rgba(255,255,255,0.95);
       backdrop-filter: blur(12px);
     }
     .kiosk-brand {
@@ -69,7 +69,7 @@
       justify-content: center;
       padding: 12px;
       border-radius: 26px;
-      background: rgba(18, 18, 24, 0.8);
+      background:rgba(255,255,255,0.92);
       border: 1.5px solid rgba(255, 85, 0, 0.4);
       box-shadow: 0 0 35px rgba(255, 85, 0, 0.25), 0 15px 40px rgba(0, 0, 0, 0.8);
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -184,7 +184,7 @@
     <a href="{{ url_for('admin.attendance_hub') }}" class="kiosk-brand">
       <img src="{{ url_for('static', filename='img/musclevault_logo.png') }}" alt="MuscleVault">
       <div>
-        <div style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:900;color:#FFFFFF;line-height:1.1">
+        <div style="font-family:'Outfit',sans-serif;font-size:20px;font-weight:900;color:var(--text-main);line-height:1.1">
           MuscleVault
         </div>
         <div style="font-size:11px;font-weight:700;color:var(--orange-bright);letter-spacing:1.5px;text-transform:uppercase">
@@ -218,7 +218,7 @@
       </span>
     </div>
 
-    <h1 style="font-family:'Outfit',sans-serif;font-size:32px;font-weight:900;color:#FFFFFF;margin-bottom:6px;letter-spacing:-0.5px">
+    <h1 style="font-family:'Outfit',sans-serif;font-size:32px;font-weight:900;color:var(--text-main);margin-bottom:6px;letter-spacing:-0.5px">
       {{ active_session.title }}
     </h1>
 
@@ -265,7 +265,7 @@
           </span>
         </div>
         <!-- Progress bar -->
-        <div style="height:10px;background:rgba(255,255,255,0.06);border-radius:999px;overflow:hidden">
+        <div style="height:10px;background:rgba(0,0,0,0.04);border-radius:999px;overflow:hidden">
           <div style="height:100%;width:{{ [(current_period_count / session_capacity * 100)|int, 100]|min }}%;background:{{ 'linear-gradient(90deg,#EF4444,#DC2626)' if session_full else 'linear-gradient(90deg,#10B981,#059669)' if (current_period_count / session_capacity) < 0.8 else 'linear-gradient(90deg,#F59E0B,#D97706)' }};border-radius:999px;transition:width 1s ease"></div>
         </div>
         {% if session_full %}
@@ -290,7 +290,7 @@
       <div style="width:72px;height:72px;border-radius:50%;background:rgba(239,68,68,0.14);color:var(--risk-high);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:32px">
         <i class="fa-solid fa-lock"></i>
       </div>
-      <h2 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin-bottom:10px">
+      <h2 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:var(--text-main);margin-bottom:10px">
         Kiosk Standby — Session Not Started
       </h2>
       <p style="color:var(--text-muted);font-size:15px;margin-bottom:24px;line-height:1.5">
@@ -319,7 +319,7 @@
       <div id="liveTickerFeed" style="font-size:13px;color:var(--text-main);display:flex;gap:16px;flex-wrap:wrap">
         {% for att in today_attendances[:6] %}
         <span>
-          <strong style="color:#FFFFFF">{{ att.member.user.name if att.member and att.member.user else 'Athlete' }}</strong>
+          <strong style="color:var(--text-main)">{{ att.member.user.name if att.member and att.member.user else 'Athlete' }}</strong>
           <span style="color:var(--orange-bright);font-size:12px">[{{ att.session_period }} · {{ att.check_in_time.strftime('%I:%M %p') }}]</span>
         </span>
         {% else %}
@@ -329,7 +329,7 @@
     </div>
 
     <div style="font-size:13px;color:var(--text-muted)">
-      Location: <strong style="color:#FFFFFF">MuscleVault Reception Kiosk</strong> · 50m Geofence
+      Location: <strong style="color:var(--text-main)">MuscleVault Reception Kiosk</strong> · 50m Geofence
     </div>
   </div>
 
@@ -405,7 +405,7 @@
           if (ticker && data.records && data.records.length > 0) {
             ticker.innerHTML = data.records.slice(0, 6).map(r => `
               <span>
-                <strong style="color:#FFFFFF">${r.member_name}</strong>
+                <strong style="color:var(--text-main)">${r.member_name}</strong>
                 <span style="color:var(--orange-bright);font-size:12px">[${r.session_period} · ${r.time}]</span>
               </span>
             `).join('');
@@ -433,9 +433,9 @@
                   <i class="fa-solid fa-ban"></i>
                 </div>
                 <h1 style="font-family:'Outfit',sans-serif;font-size:54px;font-weight:900;color:#EF4444;letter-spacing:2px;margin-bottom:10px;text-shadow:0 0 40px rgba(239,68,68,0.8)">SESSION FULL</h1>
-                <p style="font-size:22px;font-weight:700;color:#FFFFFF;margin-bottom:8px">${period} Session — All ${capacity} Spots Taken</p>
+                <p style="font-size:22px;font-weight:700;color:var(--text-main);margin-bottom:8px">${period} Session — All ${capacity} Spots Taken</p>
                 <p style="font-size:16px;color:rgba(255,255,255,0.6);max-width:520px;line-height:1.6">
-                  Maximum capacity of <strong style="color:#FFFFFF">${capacity} students</strong> has been reached.<br>
+                  Maximum capacity of <strong style="color:var(--text-main)">${capacity} students</strong> has been reached.<br>
                   QR scanning is <strong style="color:#EF4444">disabled</strong> for this session slot.<br>
                   Please wait for the next session.
                 </p>

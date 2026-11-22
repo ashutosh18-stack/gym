@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="mb-4">
-  <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:#FFFFFF;margin:0">
+  <h1 style="font-family:'Outfit',sans-serif;font-size:26px;font-weight:900;color:var(--text-main);margin:0">
     <i class="fa-solid fa-circle-user me-2" style="color:var(--orange)"></i> Athlete Credentials & Profile
   </h1>
   <p style="color:var(--text-muted);font-size:14px;margin:4px 0 0">Manage your contact credentials and weekly attendance objectives.</p>
@@ -16,7 +16,7 @@
       <div class="avatar" style="width:84px;height:84px;font-size:32px;font-weight:900;border:2px solid var(--orange);box-shadow:0 0 25px rgba(255,85,0,0.35);color:var(--orange-bright);margin:0 auto 16px">
         {{ current_user.name[0].upper() }}
       </div>
-      <h3 style="font-size:22px;font-weight:800;color:#FFFFFF;margin:0">{{ current_user.name }}</h3>
+      <h3 style="font-size:22px;font-weight:800;color:var(--text-main);margin:0">{{ current_user.name }}</h3>
       <p style="color:var(--text-muted);font-size:13px;margin:4px 0 16px">{{ current_user.email }}</p>
       <span class="badge-status active" style="font-size:12.5px;padding:6px 16px">
         <i class="fa-solid fa-circle" style="font-size:7px"></i> Active Athlete
@@ -29,7 +29,7 @@
           <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Months</div>
         </div>
         <div style="background:var(--bg-card-subtle);border:1px solid var(--border-subtle);border-radius:10px;padding:14px">
-          <div style="font-size:26px;font-weight:900;color:#FFFFFF;font-family:'Outfit',sans-serif">{{ member.attendance.count() }}</div>
+          <div style="font-size:26px;font-weight:900;color:var(--text-main);font-family:'Outfit',sans-serif">{{ member.attendance.count() }}</div>
           <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Total Check-ins</div>
         </div>
       </div>
@@ -45,7 +45,7 @@
                   padding:16px;background:var(--bg-card-subtle);
                   border:1px solid rgba(255,85,0,0.3);border-radius:10px">
         <div>
-          <div style="font-size:16px;font-weight:800;color:#FFFFFF">{{ member.plan.name }}</div>
+          <div style="font-size:16px;font-weight:800;color:var(--text-main)">{{ member.plan.name }}</div>
           <div style="font-size:12px;color:var(--text-muted)">{{ member.plan.duration_days }} days validity</div>
         </div>
         <div style="font-size:22px;font-weight:900;color:var(--orange-bright);font-family:'Outfit',sans-serif">
@@ -57,7 +57,7 @@
       {% endif %}
       {% if member.renewal_date %}
       <div style="margin-top:14px;font-size:13px;color:var(--text-muted);border-top:1px solid var(--border-subtle);padding-top:10px">
-        Finish / Renewal: <strong style="color:#FFFFFF">{{ member.renewal_date.strftime('%B %d, %Y') }}</strong>
+        Finish / Renewal: <strong style="color:var(--text-main)">{{ member.renewal_date.strftime('%B %d, %Y') }}</strong>
         <span style="color:var(--orange-bright)">({{ member.days_remaining }} days)</span>
       </div>
       <a href="{{ url_for('member.renew_membership') }}" class="btn-dark-custom btn-sm w-100 mt-2 text-center" style="border-color:rgba(255,102,0,0.35);color:var(--orange-bright);display:block;padding:6px">
@@ -138,11 +138,11 @@
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
           <span style="font-size:14px;color:var(--text-muted)">Enrolled Since</span>
-          <span style="font-size:14px;font-weight:600;color:#FFFFFF">{{ member.join_date.strftime('%B %d, %Y') }}</span>
+          <span style="font-size:14px;font-weight:600;color:var(--text-main)">{{ member.join_date.strftime('%B %d, %Y') }}</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
           <span style="font-size:14px;color:var(--text-muted)">Tenure</span>
-          <span style="font-size:14px;font-weight:600;color:#FFFFFF">{{ member.tenure_months }} month{{ 's' if member.tenure_months != 1 }}</span>
+          <span style="font-size:14px;font-weight:600;color:var(--text-main)">{{ member.tenure_months }} month{{ 's' if member.tenure_months != 1 }}</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:14px;color:var(--text-muted)">Pass Status</span>
