@@ -77,3 +77,6 @@ cloudflared.exe
 *.exe
 cloudflared.log
 live_url.txt
+*.db
+*.sqlite
+*.sqlite3
