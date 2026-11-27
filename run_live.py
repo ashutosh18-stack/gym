@@ -70,6 +70,7 @@ def is_valid_cloudflared(filepath):
 def ensure_cloudflared_installed():
     """Checks if cloudflared.exe exists and is valid; if corrupted or missing, re-downloads."""
     if is_valid_cloudflared(CLOUDFLARED_BIN):
+        print(f"[OK] Cloudflare binary ready ({os.path.getsize(CLOUDFLARED_BIN) // (1024*1024)}MB cached, no download needed).", flush=True)
         return True
 
     # If file exists but is corrupted/truncated (<25MB), remove it
