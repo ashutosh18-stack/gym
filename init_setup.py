@@ -14,12 +14,13 @@ CLOUDFLARED_DOWNLOAD_URL = "https://github.com/cloudflare/cloudflared/releases/l
 
 
 def ensure_mysql():
-    """Ensure MySQL is reachable or start it via XAMPP."""
-    try:
-        with socket.create_connection(('127.0.0.1', 3306), timeout=1):
-            return True
-    except (OSError, ConnectionRefusedError):
-        pass
+    """Ensure MySQL is reachable on port 3306 or 3307 or start it via XAMPP."""
+    for port in (3306, 3307):
+        try:
+            with socket.create_connection(('127.0.0.1', port), timeout=1):
+                return True
+        except (OSError, ConnectionRefusedError):
+            pass
 
     xampp_mysql = r"C:\xampp\mysql\bin\mysqld.exe"
     xampp_ini = r"C:\xampp\mysql\bin\my.ini"

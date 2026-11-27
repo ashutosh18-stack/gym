@@ -57,7 +57,7 @@ def create_app(config_name=None):
         """Check database status before handling non-static requests."""
         if request.endpoint == 'static' or request.path.startswith('/static/'):
             return None
-        if request.path == '/api/db-status':
+        if request.path in ('/api/db-status', '/api/auto-setup-db'):
             return None
 
         is_connected, error_msg = test_database_connection(app)
@@ -93,6 +93,26 @@ def create_app(config_name=None):
             'error': error_msg,
             'database': db_info['database']
         }), 503
+
+    @app.route('/api/auto-setup-db', methods=['GET', 'POST'])
+    @csrf.exempt
+    def auto_setup_db_api():
+        """Auto-probe, create database and seed tables on-demand."""
+        from app.utils.db_check import auto_create_and_seed_db
+        success, msg = auto_create_and_seed_db(app)
+        if success:
+            if request.method == 'GET' and not (request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest'):
+                return redirect(url_for('index'))
+            return jsonify({
+                'success': True,
+                'status': 'online',
+                'message': msg
+            }), 200
+        return jsonify({
+            'success': False,
+            'status': 'offline',
+            'error': msg
+        }), 500
 
     # Database exception error handlers
     from sqlalchemy.exc import OperationalError, DatabaseError, InterfaceError

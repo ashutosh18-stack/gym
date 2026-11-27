@@ -9,13 +9,16 @@ echo        MUSCLEVAULT FITNESS -- LOCAL SERVER (HTTP://LOCALHOST:5000)
 echo ====================================================================
 echo.
 
-:: 1. Auto-start XAMPP MySQL if port 3306 is not listening
+:: 1. Auto-start XAMPP MySQL if port 3306 or 3307 is not listening
 netstat -ano | findstr ":3306" >nul 2>nul
 if %errorlevel% neq 0 (
-    if exist "C:\xampp\mysql\bin\mysqld.exe" (
-        echo [*] Starting local XAMPP MySQL server...
-        start "" /b "C:\xampp\mysql\bin\mysqld.exe" --defaults-file="C:\xampp\mysql\bin\my.ini" --standalone
-        timeout /t 2 /nobreak >nul
+    netstat -ano | findstr ":3307" >nul 2>nul
+    if !errorlevel! neq 0 (
+        if exist "C:\xampp\mysql\bin\mysqld.exe" (
+            echo [*] Starting local XAMPP MySQL server...
+            start "" /b "C:\xampp\mysql\bin\mysqld.exe" --defaults-file="C:\xampp\mysql\bin\my.ini" --standalone
+            timeout /t 2 /nobreak >nul
+        )
     )
 )
 

@@ -248,6 +248,41 @@
       align-items: center;
     }
 
+    .btn-repair {
+      width: 100%;
+      background: linear-gradient(135deg, #10B981, #059669);
+      color: #FFFFFF;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      padding: 14px 24px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 25px rgba(16, 185, 129, 0.4);
+      transition: all 0.2s ease;
+      margin-bottom: 8px;
+    }
+
+    .btn-repair:hover {
+      box-shadow: 0 8px 32px rgba(16, 185, 129, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .btn-repair:active {
+      transform: translateY(0);
+    }
+
+    .btn-repair.checking {
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
     .btn-row {
       display: flex;
       gap: 12px;
@@ -475,20 +510,21 @@
           </div>
           <div class="step-item">
             <span class="step-num">2</span>
-            <div>Click the <strong>Start</strong> button next to <strong>MySQL</strong>.</div>
+            <div>Ensure <strong>MySQL</strong> is started (green) and note the port (usually <strong>3306</strong> or <strong>3307</strong>).</div>
           </div>
           <div class="step-item">
             <span class="step-num">3</span>
-            <div>Verify that the MySQL module turns green and displays port <strong>3306</strong>.</div>
-          </div>
-          <div class="step-item">
-            <span class="step-num">4</span>
-            <div>Click <strong>Reconnect Database</strong> below or wait for auto-detection.</div>
+            <div>Click <strong>Auto-Repair & Initialize Database</strong> below to automatically create and setup the database.</div>
           </div>
         </div>
       </div>
 
       <div class="action-group">
+        <button id="repairBtn" class="btn-repair" onclick="autoRepairDatabase()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Auto-Repair & Initialize Database</span>
+        </button>
+
         <div class="btn-row">
           <button id="reconnectBtn" class="btn-reconnect" onclick="checkConnection(true)">
             <i class="fa-solid fa-rotate"></i>
@@ -528,6 +564,49 @@
   <script>
     let pollInterval = null;
     let isChecking = false;
+
+    async function autoRepairDatabase() {
+      const btn = document.getElementById('repairBtn');
+      const toast = document.getElementById('liveStatusToast');
+      const btnIcon = btn.querySelector('i');
+      const btnSpan = btn.querySelector('span');
+
+      btn.classList.add('checking');
+      btnIcon.className = 'fa-solid fa-spinner fa-spin';
+      btnSpan.textContent = 'Auto-repairing database...';
+      toast.className = 'live-status-toast';
+      toast.textContent = 'Probing XAMPP MySQL (ports 3306 & 3307) and creating gymretain_db...';
+
+      try {
+        const response = await fetch('/api/auto-setup-db?t=' + Date.now(), {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          toast.className = 'live-status-toast success';
+          toast.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + (data.message || 'Database ready! Redirecting...');
+          btnIcon.className = 'fa-solid fa-check';
+          btnSpan.textContent = 'Database Ready!';
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1200);
+        } else {
+          toast.className = 'live-status-toast error';
+          toast.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ' + (data.error || 'Could not auto-repair. Please verify XAMPP MySQL is started.');
+          btn.classList.remove('checking');
+          btnIcon.className = 'fa-solid fa-wand-magic-sparkles';
+          btnSpan.textContent = 'Auto-Repair & Initialize Database';
+        }
+      } catch (err) {
+        toast.className = 'live-status-toast error';
+        toast.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Auto-repair request failed. Check server console.';
+        btn.classList.remove('checking');
+        btnIcon.className = 'fa-solid fa-wand-magic-sparkles';
+        btnSpan.textContent = 'Auto-Repair & Initialize Database';
+      }
+    }
 
     async function checkConnection(manual = false) {
       if (isChecking) return;

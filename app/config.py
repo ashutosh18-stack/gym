@@ -10,7 +10,7 @@ class Config:
     """Base configuration class."""
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
     DATABASE_URL = os.environ.get('DATABASE_URL') or \
-        'mysql+pymysql://root:@localhost:3306/gymretain_db'
+        'mysql+pymysql://root:@127.0.0.1:3306/gymretain_db'
 
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
