@@ -196,13 +196,12 @@ def probe_and_heal_database(app=None):
         if app is not None:
             app.config['SQLALCHEMY_DATABASE_URI'] = new_uri
             engine_opts = dict(app.config.get('SQLALCHEMY_ENGINE_OPTIONS', {}))
-            with app.app_context():
-                try:
-                    if hasattr(db, 'engines') and None in db.engines:
-                        db.engines[None].dispose()
-                    db.engines[None] = create_engine(new_uri, **engine_opts)
-                except Exception as eng_err:
-                    safe_print(f"[!] Engine reconfiguration note: {eng_err}")
+            try:
+                new_engine = create_engine(new_uri, **engine_opts)
+                if hasattr(db, '_app_engines') and app in db._app_engines:
+                    db._app_engines[app][None] = new_engine
+            except Exception as eng_err:
+                safe_print(f"[!] Engine reconfiguration note: {eng_err}")
 
         return True, f"Database '{target_db}' ready and online at {working_host}:{working_port}!"
 
