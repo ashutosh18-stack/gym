@@ -19,9 +19,16 @@ class Config:
         'pool_pre_ping': True,
     }
 
-    # Flask-WTF CSRF
+    # Flask-WTF CSRF & Reverse Proxy / Tunnel Compatibility
     WTF_CSRF_ENABLED = True
-    WTF_CSRF_TIME_LIMIT = 3600
+    WTF_CSRF_TIME_LIMIT = 86400  # 24 hours
+    WTF_CSRF_SSL_STRICT = False  # Allows CSRF across Cloudflare HTTPS quick tunnels / reverse proxies
+
+    # Session & Cookie configuration for seamless cross-device HTTPS access
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = False  # Allows login on both http://localhost and https://*.trycloudflare.com
+    PREFERRED_URL_SCHEME = 'https'
 
     # Pagination
     MEMBERS_PER_PAGE = 15

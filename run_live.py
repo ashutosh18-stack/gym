@@ -151,6 +151,38 @@ def wait_for_server(port, timeout=15):
     return False
 
 
+def launch_cloudflared_tunnel(bin_to_use, port):
+    """Launches Cloudflare tunnel process with robust HTTP/2 protocol over TCP 443."""
+    if os.path.exists(CLOUDFLARED_LOG):
+        try:
+            os.remove(CLOUDFLARED_LOG)
+        except Exception:
+            pass
+
+    cmd = [
+        bin_to_use,
+        'tunnel',
+        '--url', f'http://127.0.0.1:{port}',
+        '--logfile', CLOUDFLARED_LOG,
+        '--no-autoupdate',
+        '--protocol', 'http2',
+        '--http-host-header', f'localhost:{port}'
+    ]
+    return subprocess.Popen(cmd, cwd=BASE_DIR)
+
+
+def print_terminal_qr(url):
+    """Prints a clear ASCII QR code in the terminal for fast mobile scanning."""
+    try:
+        import qrcode
+        qr = qrcode.QRCode(border=1)
+        qr.add_data(url)
+        print("\n  📲 SCAN WITH MOBILE CAMERA TO OPEN LIVE APP DIRECTLY:\n", flush=True)
+        qr.print_ascii(invert=True)
+    except Exception:
+        pass
+
+
 def main():
     print("=" * 76, flush=True)
     print("      MUSCLEVAULT FITNESS -- GYMRETAIN AI (LIVE CLOUDFLARE RUNNER)", flush=True)
@@ -162,53 +194,40 @@ def main():
     # 2. Ensure Cloudflared is available
     cloudflared_ready = ensure_cloudflared_installed()
 
-    # 3. Clean previous log file
-    if os.path.exists(CLOUDFLARED_LOG):
-        try:
-            os.remove(CLOUDFLARED_LOG)
-        except Exception:
-            pass
-
-    # 4. Start Flask server as a background subprocess
+    # 3. Start Flask server as a background subprocess with FLASK_DEBUG=0
+    # FLASK_DEBUG=0 prevents Werkzeug reloader process exits that terminate the tunnel!
     print(f"[*] Starting local application server on port {PORT}...", flush=True)
     python_exe = sys.executable
+    flask_env = os.environ.copy()
+    flask_env['FLASK_DEBUG'] = '0'
+
     flask_proc = subprocess.Popen(
         [python_exe, 'run.py'],
-        cwd=BASE_DIR
+        cwd=BASE_DIR,
+        env=flask_env
     )
 
-    if not wait_for_server(PORT, timeout=12):
+    if not wait_for_server(PORT, timeout=15):
         print(f"[!] Server warming up on port {PORT}...", flush=True)
     else:
         print(f"[OK] Local server is online at http://127.0.0.1:{PORT}", flush=True)
 
-    # 5. Start Cloudflare Tunnel if binary is available
+    # 4. Start Cloudflare Tunnel if binary is available
     tunnel_proc = None
     tunnel_url = None
+    bin_to_use = CLOUDFLARED_BIN if is_valid_cloudflared(CLOUDFLARED_BIN) else 'cloudflared'
 
     if cloudflared_ready:
-        print("[*] Establishing Cloudflare Secure HTTPS Quick Tunnel...", flush=True)
-        bin_to_use = CLOUDFLARED_BIN if is_valid_cloudflared(CLOUDFLARED_BIN) else 'cloudflared'
-        cmd = [
-            bin_to_use,
-            'tunnel',
-            '--url', f'http://127.0.0.1:{PORT}',
-            '--logfile', CLOUDFLARED_LOG,
-            '--no-autoupdate'
-        ]
-
+        print("[*] Establishing Cloudflare Secure HTTPS Quick Tunnel (HTTP/2)...", end="", flush=True)
         try:
-            tunnel_proc = subprocess.Popen(
-                cmd,
-                cwd=BASE_DIR
-            )
-
+            tunnel_proc = launch_cloudflared_tunnel(bin_to_use, PORT)
             url_pattern = re.compile(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com')
 
-            # Monitor cloudflared.log to capture the generated HTTPS URL
+            # Monitor cloudflared.log to capture the generated HTTPS URL (wait up to 45s)
             start_time = time.time()
-            while time.time() - start_time < 30:
+            while time.time() - start_time < 45:
                 time.sleep(1)
+                print(".", end="", flush=True)
                 if os.path.exists(CLOUDFLARED_LOG):
                     try:
                         with open(CLOUDFLARED_LOG, 'r', encoding='utf-8', errors='ignore') as f:
@@ -216,11 +235,14 @@ def main():
                             match = url_pattern.search(content)
                             if match:
                                 tunnel_url = match.group(0)
+                                print(" [CONNECTED!]", flush=True)
                                 break
                     except Exception:
                         pass
+            if not tunnel_url:
+                print(" [TIMEOUT]", flush=True)
         except Exception as e:
-            print(f"[!] Could not start Cloudflare tunnel: {e}", flush=True)
+            print(f"\n[!] Could not start Cloudflare tunnel: {e}", flush=True)
             print("    Local server is running normally.", flush=True)
 
     local_ip = get_local_ip()
@@ -245,11 +267,14 @@ def main():
         print(f"  [3] PUBLIC SECURE HTTPS   : {tunnel_url}", flush=True)
         print("-" * 76, flush=True)
         print("  📱 ACCESS FROM ANY DEVICE (MOBILE / OTHER LAPTOP / TABLET):", flush=True)
-        print(f"     Open any device browser and visit:  {tunnel_url}", flush=True)
+        print(f"     Open your phone browser and go to:  {tunnel_url}", flush=True)
         print("     * Full SSL/HTTPS active: Mobile camera QR scanning works seamlessly!", flush=True)
         print(f"     * URL also saved to: {LIVE_URL_FILE}", flush=True)
+
+        # Print terminal QR code for fast mobile scanning
+        print_terminal_qr(tunnel_url)
     else:
-        print("  [!] Cloudflare public link taking longer or running in local mode.", flush=True)
+        print("  [!] Running in local-only mode.", flush=True)
     print("-" * 76, flush=True)
     print("  Default Login Credentials:", flush=True)
     print("    * Admin  : admin@gymretain.ai  /  admin123", flush=True)
@@ -267,10 +292,19 @@ def main():
     try:
         # Keep main thread alive and monitor child processes
         while True:
-            time.sleep(1)
+            time.sleep(2)
+            # If Flask stops, exit
             if flask_proc.poll() is not None:
                 print("\n[!] Local Flask server stopped.", flush=True)
                 break
+
+            # If Cloudflare tunnel drops unexpectedly, auto-restart it
+            if tunnel_proc and tunnel_proc.poll() is not None and cloudflared_ready:
+                print("\n[*] Cloudflare connection refreshed. Reconnecting tunnel...", flush=True)
+                try:
+                    tunnel_proc = launch_cloudflared_tunnel(bin_to_use, PORT)
+                except Exception:
+                    pass
     except KeyboardInterrupt:
         print("\n[*] Gracefully stopping live server and Cloudflare tunnel...", flush=True)
     finally:
