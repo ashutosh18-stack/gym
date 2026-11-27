@@ -32,25 +32,19 @@ GymRetain AI is a full-stack, enterprise-grade gym management web application en
 
 ---
 
-## ⚡ Quick Start: 1-Click Setup (Windows)
+## ⚡ Quick Start: 3 Essential 1-Click Files (Windows)
 
-If you are running on Windows with **XAMPP**:
+All routine operations on any Windows PC have been consolidated into **3 simple 1-click files**:
 
-1. **Start XAMPP**:
-   - Open **XAMPP Control Panel**.
-   - Click **Start** next to **MySQL** (make sure port `3306` is green).
-2. **Double-Click `setup.bat`**:
-   - Simply double-click [setup.bat](setup.bat) in the project root folder.
-   - The installer will automatically:
-     - Check your Python 3.11+ environment.
-     - Prepare `.env` with pre-configured settings.
-     - Build a virtual environment (`venv`).
-     - Install all packages from `requirements.txt`.
-     - Create `gymretain_db` in MySQL and import full schema & seed data from `gymretain_db.sql`.
-     - Initialize the Random Forest ML model and scaler.
-     - Launch the platform on `http://localhost:5000`.
+| File | Purpose | What it Does |
+| :--- | :--- | :--- |
+| **`setup.bat`** | **All-in-One Setup & Install** | Creates `venv`, installs `requirements.txt`, creates `.env`, downloads `cloudflared.exe`, sets up MySQL DB, and seeds 30 demo athletes with analytics. |
+| **`start_live.bat`** | **Run Live (Cloudflare HTTPS) + Local** | Auto-starts MySQL, launches local server, creates free secure Cloudflare HTTPS URL for mobile cameras / remote devices, and opens browser. |
+| **`start_local.bat`** | **Run Local Only** | Auto-starts MySQL, launches Flask locally at `http://localhost:5000`, and opens your default browser. |
 
-> **Tip**: After the initial setup, simply double-click **`start.bat`** anytime to launch the server!
+> **First Time on any PC**: Double-click **`setup.bat`**.  
+> **Daily Run (Live + Remote Mobile Access)**: Double-click **`start_live.bat`**.  
+> **Daily Run (Local Only)**: Double-click **`start_local.bat`** (or `start.bat`).
 
 ---
 

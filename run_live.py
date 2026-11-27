@@ -193,6 +193,13 @@ def main():
     print("=" * 76, flush=True)
     print("  (Server running in background. Press Ctrl + C anytime to stop)\n", flush=True)
 
+    # Automatically open local browser
+    try:
+        import webbrowser
+        webbrowser.open(f"http://localhost:{PORT}")
+    except Exception:
+        pass
+
     try:
         # Keep main thread alive and monitor child processes
         while True:
