@@ -15,6 +15,7 @@ from app.extensions import db
 _last_check_time = 0
 _last_check_result = (False, "Database has not been checked yet.")
 _CHECK_CACHE_SECONDS = 3  # Cache healthy state for 3 seconds to avoid ping overhead
+_schema_checked = False
 
 
 def safe_print(text_str):
@@ -191,6 +192,9 @@ def probe_and_heal_database(app=None):
                 seed()
             except Exception:
                 pass
+        else:
+            # Ensure existing table has all current columns (allergies, allergy_symptoms)
+            ensure_schema_up_to_date(app)
 
         # Step C: Dynamically update SQLAlchemy engine for running Flask application
         if app is not None:
@@ -213,6 +217,43 @@ def probe_and_heal_database(app=None):
 def auto_create_and_seed_db(app=None):
     """Public wrapper to trigger auto-healing and initialization."""
     return probe_and_heal_database(app)
+
+
+def ensure_schema_up_to_date(app=None):
+    """
+    Ensures missing columns like 'allergies' and 'allergy_symptoms' are automatically
+    added to 'users' table if the database was created from an older schema.
+    """
+    global _schema_checked
+    import pymysql
+    db_info = get_db_info(app)
+    try:
+        conn = pymysql.connect(
+            host=db_info['host'],
+            port=int(db_info['port']),
+            user=db_info['user'],
+            password='',
+            database=db_info['database'],
+            autocommit=True,
+            connect_timeout=2
+        )
+        with conn.cursor() as cur:
+            cur.execute("SHOW TABLES LIKE 'users';")
+            if cur.fetchone():
+                cur.execute("SHOW COLUMNS FROM `users`;")
+                cols = {row[0].lower() for row in cur.fetchall()}
+                if 'allergies' not in cols:
+                    safe_print("[*] Auto-migration: Adding missing column 'allergies' to 'users' table...")
+                    cur.execute("ALTER TABLE `users` ADD COLUMN `allergies` VARCHAR(255) NULL AFTER `water_liters`;")
+                if 'allergy_symptoms' not in cols:
+                    safe_print("[*] Auto-migration: Adding missing column 'allergy_symptoms' to 'users' table...")
+                    cur.execute("ALTER TABLE `users` ADD COLUMN `allergy_symptoms` TEXT NULL AFTER `allergies`;")
+        conn.close()
+        _schema_checked = True
+        return True
+    except Exception as e:
+        safe_print(f"[!] Schema migration check note: {e}")
+        return False
 
 
 def test_database_connection(app=None, force=False):
@@ -239,6 +280,8 @@ def test_database_connection(app=None, force=False):
                 _do_ping()
         else:
             _do_ping()
+        if not _schema_checked:
+            ensure_schema_up_to_date(app)
         _last_check_time = now
         _last_check_result = (True, None)
         return True, None

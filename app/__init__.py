@@ -122,6 +122,17 @@ def create_app(config_name=None):
         db_info = get_db_info(app)
         err_msg = str(e)
         safe_print(f"\n[!] [DATABASE EXCEPTION] Caught database error on '{request.path}': {err_msg}")
+
+        # Auto-recover if a missing column like 'allergies' is detected
+        if '1054' in err_msg or 'allergies' in err_msg.lower():
+            safe_print("[*] Detected missing column in schema! Running instant auto-migration...")
+            try:
+                from app.utils.db_check import ensure_schema_up_to_date
+                if ensure_schema_up_to_date(app):
+                    return redirect(request.url)
+            except Exception as auto_mig_err:
+                safe_print(f"[!] Auto-migration error: {auto_mig_err}")
+
         if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.path.startswith('/api/'):
             return jsonify({
                 'status': 'error',

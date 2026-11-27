@@ -178,6 +178,31 @@ def verify_and_setup():
         from create_tables import setup_mysql_database
         setup_mysql_database()
 
+    # 3.5 Auto-migrate missing columns (e.g. allergies, allergy_symptoms)
+    try:
+        conn_mig = pymysql.connect(
+            host=working_host,
+            user=working_user,
+            password=working_pass,
+            port=working_port,
+            database=db_name,
+            autocommit=True
+        )
+        with conn_mig.cursor() as cur:
+            cur.execute("SHOW TABLES LIKE 'users';")
+            if cur.fetchone():
+                cur.execute("SHOW COLUMNS FROM `users`;")
+                cols = {row[0].lower() for row in cur.fetchall()}
+                if 'allergies' not in cols:
+                    safe_print("[*] Migrating schema: Adding missing column 'allergies' to 'users' table...")
+                    cur.execute("ALTER TABLE `users` ADD COLUMN `allergies` VARCHAR(255) NULL AFTER `water_liters`;")
+                if 'allergy_symptoms' not in cols:
+                    safe_print("[*] Migrating schema: Adding missing column 'allergy_symptoms' to 'users' table...")
+                    cur.execute("ALTER TABLE `users` ADD COLUMN `allergy_symptoms` TEXT NULL AFTER `allergies`;")
+        conn_mig.close()
+    except Exception as mig_err:
+        safe_print(f"[!] Migration check note: {mig_err}")
+
     # 4. Verify machine learning models
     model_pkl = os.path.join(ROOT_DIR, 'app', 'ml', 'model.pkl')
     scaler_pkl = os.path.join(ROOT_DIR, 'app', 'ml', 'scaler.pkl')
