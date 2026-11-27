@@ -59,11 +59,29 @@ def ensure_mysql_running():
     return True
 
 
+def is_valid_cloudflared(filepath):
+    """Verifies that cloudflared binary exists and is a valid executable size (>25MB)."""
+    try:
+        return os.path.exists(filepath) and os.path.getsize(filepath) > 25_000_000
+    except Exception:
+        return False
+
+
 def ensure_cloudflared_installed():
-    """Checks if cloudflared.exe exists; if not, downloads it directly."""
-    if os.path.exists(CLOUDFLARED_BIN):
+    """Checks if cloudflared.exe exists and is valid; if corrupted or missing, re-downloads."""
+    if is_valid_cloudflared(CLOUDFLARED_BIN):
         return True
 
+    # If file exists but is corrupted/truncated (<25MB), remove it
+    if os.path.exists(CLOUDFLARED_BIN):
+        try:
+            sz = os.path.getsize(CLOUDFLARED_BIN)
+            print(f"[!] Found invalid or incomplete cloudflared.exe ({sz} bytes). Removing corrupted file...", flush=True)
+            os.remove(CLOUDFLARED_BIN)
+        except Exception:
+            pass
+
+    # Check if cloudflared is installed in system PATH
     try:
         res = subprocess.run(['where', 'cloudflared'], capture_output=True, text=True)
         if res.returncode == 0:
@@ -71,14 +89,52 @@ def ensure_cloudflared_installed():
     except Exception:
         pass
 
-    print("\n[!] Cloudflare Tunnel binary not found. Downloading cloudflared.exe (one-time setup)...", flush=True)
+    # Download with progress
+    print("\n[*] Downloading Cloudflare Tunnel binary (~55MB) for secure HTTPS...", flush=True)
+    tmp_path = CLOUDFLARED_BIN + ".tmp"
     try:
-        urllib.request.urlretrieve(CLOUDFLARED_DOWNLOAD_URL, CLOUDFLARED_BIN)
-        print("[OK] cloudflared.exe successfully downloaded!\n", flush=True)
-        return True
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        req = urllib.request.Request(
+            CLOUDFLARED_DOWNLOAD_URL,
+            headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, 'wb') as f:
+            total = int(resp.headers.get('content-length', 0))
+            done = 0
+            block_size = 1024 * 1024
+            while True:
+                buf = resp.read(block_size)
+                if not buf:
+                    break
+                f.write(buf)
+                done += len(buf)
+                if total > 0:
+                    pct = int(done / total * 100)
+                    mb_done = done // (1024 * 1024)
+                    mb_tot = total // (1024 * 1024)
+                    print(f"\r    Downloading: {mb_done}MB / {mb_tot}MB ({pct}%)", end="", flush=True)
+            print("", flush=True)
+
+        if os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 25_000_000:
+            if os.path.exists(CLOUDFLARED_BIN):
+                os.remove(CLOUDFLARED_BIN)
+            os.rename(tmp_path, CLOUDFLARED_BIN)
+            print("[OK] cloudflared.exe verified and ready!\n", flush=True)
+            return True
+        else:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+            print("[!] Downloaded file was incomplete. Will run in local-only mode.", flush=True)
+            return False
     except Exception as e:
-        print(f"[ERROR] Failed to auto-download cloudflared.exe: {e}", flush=True)
-        print(f"Please manually download from: {CLOUDFLARED_DOWNLOAD_URL}", flush=True)
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+        print(f"[!] Cloudflare download error: {e}", flush=True)
+        print("    Will continue in local-only mode.", flush=True)
         return False
 
 
@@ -103,8 +159,7 @@ def main():
     ensure_mysql_running()
 
     # 2. Ensure Cloudflared is available
-    if not ensure_cloudflared_installed():
-        print("[!] Proceeding in local-only mode.", flush=True)
+    cloudflared_ready = ensure_cloudflared_installed()
 
     # 3. Clean previous log file
     if os.path.exists(CLOUDFLARED_LOG):
@@ -126,38 +181,46 @@ def main():
     else:
         print(f"[OK] Local server is online at http://127.0.0.1:{PORT}", flush=True)
 
-    # 5. Start Cloudflare Tunnel with logfile
-    print("[*] Establishing Cloudflare Secure HTTPS Quick Tunnel...", flush=True)
-    cmd = [
-        CLOUDFLARED_BIN if os.path.exists(CLOUDFLARED_BIN) else 'cloudflared',
-        'tunnel',
-        '--url', f'http://127.0.0.1:{PORT}',
-        '--logfile', CLOUDFLARED_LOG,
-        '--no-autoupdate'
-    ]
-
-    tunnel_proc = subprocess.Popen(
-        cmd,
-        cwd=BASE_DIR
-    )
-
+    # 5. Start Cloudflare Tunnel if binary is available
+    tunnel_proc = None
     tunnel_url = None
-    url_pattern = re.compile(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com')
 
-    # Monitor cloudflared.log to capture the generated HTTPS URL
-    start_time = time.time()
-    while time.time() - start_time < 30:
-        time.sleep(1)
-        if os.path.exists(CLOUDFLARED_LOG):
-            try:
-                with open(CLOUDFLARED_LOG, 'r', encoding='utf-8', errors='ignore') as f:
-                    content = f.read()
-                    match = url_pattern.search(content)
-                    if match:
-                        tunnel_url = match.group(0)
-                        break
-            except Exception:
-                pass
+    if cloudflared_ready:
+        print("[*] Establishing Cloudflare Secure HTTPS Quick Tunnel...", flush=True)
+        bin_to_use = CLOUDFLARED_BIN if is_valid_cloudflared(CLOUDFLARED_BIN) else 'cloudflared'
+        cmd = [
+            bin_to_use,
+            'tunnel',
+            '--url', f'http://127.0.0.1:{PORT}',
+            '--logfile', CLOUDFLARED_LOG,
+            '--no-autoupdate'
+        ]
+
+        try:
+            tunnel_proc = subprocess.Popen(
+                cmd,
+                cwd=BASE_DIR
+            )
+
+            url_pattern = re.compile(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com')
+
+            # Monitor cloudflared.log to capture the generated HTTPS URL
+            start_time = time.time()
+            while time.time() - start_time < 30:
+                time.sleep(1)
+                if os.path.exists(CLOUDFLARED_LOG):
+                    try:
+                        with open(CLOUDFLARED_LOG, 'r', encoding='utf-8', errors='ignore') as f:
+                            content = f.read()
+                            match = url_pattern.search(content)
+                            if match:
+                                tunnel_url = match.group(0)
+                                break
+                    except Exception:
+                        pass
+        except Exception as e:
+            print(f"[!] Could not start Cloudflare tunnel: {e}", flush=True)
+            print("    Local server is running normally.", flush=True)
 
     local_ip = get_local_ip()
 
@@ -173,7 +236,7 @@ def main():
 
     # Print Executive Live Connection Banner
     print("\n" + "=" * 76, flush=True)
-    print("  🚀 MUSCLEVAULT GYMRETAIN AI IS NOW LIVE WORLDWIDE!", flush=True)
+    print("  🚀 MUSCLEVAULT GYMRETAIN AI IS READY!", flush=True)
     print("=" * 76, flush=True)
     print(f"  [1] LOCAL ACCESS (This PC) : http://localhost:{PORT}", flush=True)
     print(f"  [2] LOCAL NETWORK (Wi-Fi)  : http://{local_ip}:{PORT}", flush=True)
@@ -185,7 +248,7 @@ def main():
         print("     * Full SSL/HTTPS active: Mobile camera QR scanning works seamlessly!", flush=True)
         print(f"     * URL also saved to: {LIVE_URL_FILE}", flush=True)
     else:
-        print("  [!] Tunnel URL taking longer to establish. Check cloudflared.log for progress.", flush=True)
+        print("  [!] Cloudflare public link taking longer or running in local mode.", flush=True)
     print("-" * 76, flush=True)
     print("  Default Login Credentials:", flush=True)
     print("    * Admin  : admin@gymretain.ai  /  admin123", flush=True)
@@ -207,20 +270,19 @@ def main():
             if flask_proc.poll() is not None:
                 print("\n[!] Local Flask server stopped.", flush=True)
                 break
-            if tunnel_proc.poll() is not None:
-                print("\n[!] Cloudflare tunnel stopped.", flush=True)
-                break
     except KeyboardInterrupt:
         print("\n[*] Gracefully stopping live server and Cloudflare tunnel...", flush=True)
     finally:
-        try:
-            tunnel_proc.terminate()
-        except Exception:
-            pass
-        try:
-            flask_proc.terminate()
-        except Exception:
-            pass
+        if tunnel_proc:
+            try:
+                tunnel_proc.terminate()
+            except Exception:
+                pass
+        if flask_proc:
+            try:
+                flask_proc.terminate()
+            except Exception:
+                pass
         print("[OK] Stopped successfully.", flush=True)
 
 
